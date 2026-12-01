@@ -1,16 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { IFeedEventRepository } from '../../domain/repositories/feed-event.repository.interface';
-import { IBabyRepository } from '../../../babies/domain/repositories/baby.repository.interface';
+import { BabyOwnershipService } from '../../../babies/application/services/baby-ownership.service';
 import { UpdateFeedDto } from '../dtos/update-feed.dto';
 import { FeedResponse, EventType } from '@baby-tracker/shared-types';
-import {
-  BabyNotFoundException,
-  ForbiddenBabyAccessException,
-} from '../../../babies/domain/errors/baby.errors';
-import {
-  FeedNotFoundException,
-  InvalidFeedVolumeException,
-} from '../../domain/errors/feed.errors';
+import { FeedNotFoundException, InvalidFeedVolumeException } from '../../domain/errors/feed.errors';
 import { FeedEvent } from '../../domain/entities/feed-event.entity';
 
 @Injectable()
@@ -18,8 +11,7 @@ export class UpdateFeedUseCase {
   constructor(
     @Inject(IFeedEventRepository)
     private readonly feedRepo: IFeedEventRepository,
-    @Inject(IBabyRepository)
-    private readonly babyRepo: IBabyRepository,
+    private readonly babyOwnership: BabyOwnershipService,
   ) {}
 
   async execute(
@@ -28,13 +20,7 @@ export class UpdateFeedUseCase {
     ownerId: string,
     dto: UpdateFeedDto,
   ): Promise<FeedResponse> {
-    const baby = await this.babyRepo.findById(babyId);
-    if (!baby) {
-      throw new BabyNotFoundException(babyId);
-    }
-    if (baby.ownerId !== ownerId) {
-      throw new ForbiddenBabyAccessException();
-    }
+    await this.babyOwnership.assertOwnership(babyId, ownerId);
 
     const existing = await this.feedRepo.findById(eventId);
     if (!existing || existing.baseEvent.babyId !== babyId) {
@@ -42,13 +28,9 @@ export class UpdateFeedUseCase {
     }
 
     const prepVolume =
-      dto.preparedVolume !== undefined
-        ? dto.preparedVolume
-        : existing.preparedVolume;
+      dto.preparedVolume !== undefined ? dto.preparedVolume : existing.preparedVolume;
     const consVolume =
-      dto.consumedVolume !== undefined
-        ? dto.consumedVolume
-        : existing.consumedVolume;
+      dto.consumedVolume !== undefined ? dto.consumedVolume : existing.consumedVolume;
 
     if (
       prepVolume !== undefined &&

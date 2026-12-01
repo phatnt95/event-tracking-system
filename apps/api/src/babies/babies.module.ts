@@ -5,6 +5,7 @@ import { UpdateBabyUseCase } from './application/use-cases/update-baby.use-case'
 import { GetBabyUseCase } from './application/use-cases/get-baby.use-case';
 import { ListBabiesUseCase } from './application/use-cases/list-babies.use-case';
 import { ArchiveBabyUseCase } from './application/use-cases/archive-baby.use-case';
+import { BabyOwnershipService } from './application/services/baby-ownership.service';
 import { IBabyRepository } from './domain/repositories/baby.repository.interface';
 import { PrismaBabyRepository } from './infrastructure/repositories/prisma-baby.repository';
 import { AuthModule } from '../auth/auth.module';
@@ -18,11 +19,12 @@ import { AuthModule } from '../auth/auth.module';
     GetBabyUseCase,
     ListBabiesUseCase,
     ArchiveBabyUseCase,
+    BabyOwnershipService,
     {
       provide: IBabyRepository,
       useClass: PrismaBabyRepository,
     },
   ],
-  exports: [IBabyRepository],
+  exports: [IBabyRepository, BabyOwnershipService],
 })
 export class BabiesModule {}

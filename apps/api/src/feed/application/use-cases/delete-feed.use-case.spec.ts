@@ -1,12 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { DeleteFeedUseCase } from './delete-feed.use-case';
 import { IFeedEventRepository } from '../../domain/repositories/feed-event.repository.interface';
-import { IBabyRepository } from '../../../babies/domain/repositories/baby.repository.interface';
+import { BabyOwnershipService } from '../../../babies/application/services/baby-ownership.service';
 import { EventType, FeedType, Gender } from '@baby-tracker/shared-types';
-import {
-  BabyNotFoundException,
-  ForbiddenBabyAccessException,
-} from '../../../babies/domain/errors/baby.errors';
 import { FeedNotFoundException } from '../../domain/errors/feed.errors';
 import { FeedEvent } from '../../domain/entities/feed-event.entity';
 import { Event } from '../../../events/domain/entities/event.entity';
@@ -15,7 +11,7 @@ import { Baby } from '../../../babies/domain/entities/baby.entity';
 describe('DeleteFeedUseCase', () => {
   let useCase: DeleteFeedUseCase;
   let feedRepo: jest.Mocked<IFeedEventRepository>;
-  let babyRepo: jest.Mocked<IBabyRepository>;
+  let babyOwnership: jest.Mocked<Pick<BabyOwnershipService, 'assertOwnership'>>;
 
   const mockOwnerId = 'user-123';
   const mockBabyId = 'baby-456';
@@ -69,29 +65,25 @@ describe('DeleteFeedUseCase', () => {
       delete: jest.fn(),
     };
 
-    const mockBabyRepoProvider = {
-      create: jest.fn(),
-      update: jest.fn(),
-      findById: jest.fn(),
-      findByOwner: jest.fn(),
-      archive: jest.fn(),
+    const mockBabyOwnershipProvider = {
+      assertOwnership: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         DeleteFeedUseCase,
         { provide: IFeedEventRepository, useValue: mockFeedRepoProvider },
-        { provide: IBabyRepository, useValue: mockBabyRepoProvider },
+        { provide: BabyOwnershipService, useValue: mockBabyOwnershipProvider },
       ],
     }).compile();
 
     useCase = module.get<DeleteFeedUseCase>(DeleteFeedUseCase);
     feedRepo = module.get(IFeedEventRepository);
-    babyRepo = module.get(IBabyRepository);
+    babyOwnership = module.get(BabyOwnershipService);
   });
 
   it('should delete feed event successfully', async () => {
-    babyRepo.findById.mockResolvedValue(mockBaby);
+    babyOwnership.assertOwnership.mockResolvedValue(mockBaby);
     feedRepo.findById.mockResolvedValue(mockFeed);
     feedRepo.delete.mockResolvedValue(undefined);
 
@@ -101,12 +93,12 @@ describe('DeleteFeedUseCase', () => {
   });
 
   it('should throw FeedNotFoundException when feed event does not exist', async () => {
-    babyRepo.findById.mockResolvedValue(mockBaby);
+    babyOwnership.assertOwnership.mockResolvedValue(mockBaby);
     feedRepo.findById.mockResolvedValue(null);
 
-    await expect(
-      useCase.execute(mockBabyId, mockEventId, mockOwnerId),
-    ).rejects.toThrow(FeedNotFoundException);
+    await expect(useCase.execute(mockBabyId, mockEventId, mockOwnerId)).rejects.toThrow(
+      FeedNotFoundException,
+    );
 
     expect(feedRepo.delete).not.toHaveBeenCalled();
   });

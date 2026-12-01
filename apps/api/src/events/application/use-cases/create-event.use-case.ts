@@ -1,9 +1,8 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { CreateEventDto } from '../dtos/create-event.dto';
 import { IEventRepository } from '../../domain/repositories/event.repository.interface';
-import { IBabyRepository } from '../../../babies/domain/repositories/baby.repository.interface';
-import { EventResponse } from '@baby-tracker/shared-types';
-import { BabyNotFoundException, ForbiddenBabyAccessException } from '../../../babies/domain/errors/baby.errors';
+import { BabyOwnershipService } from '../../../babies/application/services/baby-ownership.service';
+import { EventResponse, EventType } from '@baby-tracker/shared-types';
 import { Event } from '../../domain/entities/event.entity';
 
 @Injectable()
@@ -11,17 +10,27 @@ export class CreateEventUseCase {
   constructor(
     @Inject(IEventRepository)
     private readonly eventRepo: IEventRepository,
-    @Inject(IBabyRepository)
-    private readonly babyRepo: IBabyRepository,
+    private readonly babyOwnership: BabyOwnershipService,
   ) {}
 
   async execute(babyId: string, ownerId: string, dto: CreateEventDto): Promise<EventResponse> {
-    const baby = await this.babyRepo.findById(babyId);
-    if (!baby) {
-      throw new BabyNotFoundException(babyId);
-    }
-    if (baby.ownerId !== ownerId) {
-      throw new ForbiddenBabyAccessException();
+    await this.babyOwnership.assertOwnership(babyId, ownerId);
+
+    const hasWeight = dto.weight !== undefined && dto.weight !== null;
+    const hasHeight = dto.height !== undefined && dto.height !== null;
+
+    let growthPayload: { weight: number; height: number | null } | undefined;
+
+    if (dto.type === EventType.GROWTH) {
+      if (dto.weight === undefined || dto.weight === null) {
+        throw new BadRequestException('weight is required for GROWTH events');
+      }
+      growthPayload = {
+        weight: dto.weight,
+        height: dto.height ?? null,
+      };
+    } else if (hasWeight || hasHeight) {
+      throw new BadRequestException('weight and height are only supported for GROWTH events');
     }
 
     const event = await this.eventRepo.create({
@@ -30,6 +39,7 @@ export class CreateEventUseCase {
       occurredAt: new Date(dto.occurredAt),
       note: dto.note ?? '',
       createdBy: ownerId,
+      ...(growthPayload ? { growth: growthPayload } : {}),
     });
 
     return this.toResponse(event);
@@ -45,6 +55,7 @@ export class CreateEventUseCase {
       createdBy: event.createdBy,
       createdAt: event.createdAt.toISOString(),
       updatedAt: event.updatedAt.toISOString(),
+      ...(event.growth ? { growth: event.growth } : {}),
     };
   }
 }

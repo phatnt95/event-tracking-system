@@ -1,15 +1,29 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Injectable } from '@nestjs/common';
 import { IBabyRepository } from '../../domain/repositories/baby.repository.interface';
 import { Baby as BabyEntity } from '../../domain/entities/baby.entity';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { Gender } from '@baby-tracker/shared-types';
 
+type PrismaBabyRecord = {
+  id: string;
+  ownerId: string;
+  name: string;
+  nickname: string | null;
+  gender: string;
+  birthday: Date;
+  birthWeight: number | null;
+  birthHeight: number | null;
+  note: string | null;
+  archived: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
 @Injectable()
 export class PrismaBabyRepository implements IBabyRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  private mapToEntity(dbBaby: any): BabyEntity {
+  private mapToEntity(dbBaby: PrismaBabyRecord): BabyEntity {
     return new BabyEntity(
       dbBaby.id,
       dbBaby.ownerId,
@@ -92,7 +106,7 @@ export class PrismaBabyRepository implements IBabyRepository {
       where: { ownerId, archived: false },
       orderBy: { createdAt: 'desc' },
     });
-    return dbBabies.map((b) => this.mapToEntity(b));
+    return dbBabies.map((b: PrismaBabyRecord) => this.mapToEntity(b));
   }
 
   async archive(id: string): Promise<void> {

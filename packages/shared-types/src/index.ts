@@ -87,6 +87,11 @@ export interface BabyResponse {
   updatedAt: string;
 }
 
+export interface TimelineGrowthDetails {
+  weight: number;
+  height: number | null;
+}
+
 export interface EventResponse {
   id: string;
   babyId: string;
@@ -96,6 +101,7 @@ export interface EventResponse {
   createdBy: string;
   createdAt: string;
   updatedAt: string;
+  growth?: TimelineGrowthDetails;
 }
 
 export interface TimelineFeedDetails {

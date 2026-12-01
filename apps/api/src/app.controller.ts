@@ -1,4 +1,4 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { PrismaService } from './prisma/prisma.service';
 
@@ -10,18 +10,26 @@ export class AppController {
   @Get()
   @ApiOperation({ summary: 'Check API and Database health status' })
   async getHealth() {
-    let dbStatus = 'UP';
     try {
       await this.prisma.$queryRaw`SELECT 1`;
     } catch {
-      dbStatus = 'DOWN';
+      throw new ServiceUnavailableException({
+        statusCode: 503,
+        message: 'Database is unavailable',
+        error: 'SERVICE_UNAVAILABLE',
+        status: 'DOWN',
+        services: {
+          api: 'UP',
+          database: 'DOWN',
+        },
+      });
     }
 
     return {
-      status: dbStatus === 'UP' ? 'UP' : 'DOWN',
+      status: 'UP',
       services: {
         api: 'UP',
-        database: dbStatus,
+        database: 'UP',
       },
     };
   }

@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { DeleteEventUseCase } from './delete-event.use-case';
 import { IEventRepository } from '../../domain/repositories/event.repository.interface';
-import { IBabyRepository } from '../../../babies/domain/repositories/baby.repository.interface';
+import { BabyOwnershipService } from '../../../babies/application/services/baby-ownership.service';
 import { EventType, Gender } from '@baby-tracker/shared-types';
 import {
   BabyNotFoundException,
@@ -14,7 +14,7 @@ import { Baby } from '../../../babies/domain/entities/baby.entity';
 describe('DeleteEventUseCase', () => {
   let useCase: DeleteEventUseCase;
   let eventRepo: jest.Mocked<IEventRepository>;
-  let babyRepo: jest.Mocked<IBabyRepository>;
+  let babyOwnership: jest.Mocked<Pick<BabyOwnershipService, 'assertOwnership'>>;
 
   const mockOwnerId = 'user-123';
   const mockBabyId = 'baby-456';
@@ -55,41 +55,37 @@ describe('DeleteEventUseCase', () => {
       delete: jest.fn(),
     };
 
-    const mockBabyRepoProvider = {
-      create: jest.fn(),
-      update: jest.fn(),
-      findById: jest.fn(),
-      findByOwner: jest.fn(),
-      archive: jest.fn(),
+    const mockBabyOwnershipProvider = {
+      assertOwnership: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         DeleteEventUseCase,
         { provide: IEventRepository, useValue: mockEventRepoProvider },
-        { provide: IBabyRepository, useValue: mockBabyRepoProvider },
+        { provide: BabyOwnershipService, useValue: mockBabyOwnershipProvider },
       ],
     }).compile();
 
     useCase = module.get<DeleteEventUseCase>(DeleteEventUseCase);
     eventRepo = module.get(IEventRepository);
-    babyRepo = module.get(IBabyRepository);
+    babyOwnership = module.get(BabyOwnershipService);
   });
 
   it('should delete event successfully', async () => {
-    babyRepo.findById.mockResolvedValue(mockBaby);
+    babyOwnership.assertOwnership.mockResolvedValue(mockBaby);
     eventRepo.findById.mockResolvedValue(mockEvent);
     eventRepo.delete.mockResolvedValue(undefined);
 
     await useCase.execute(mockBabyId, mockEventId, mockOwnerId);
 
-    expect(babyRepo.findById).toHaveBeenCalledWith(mockBabyId);
+    expect(babyOwnership.assertOwnership).toHaveBeenCalledWith(mockBabyId, mockOwnerId);
     expect(eventRepo.findById).toHaveBeenCalledWith(mockEventId);
     expect(eventRepo.delete).toHaveBeenCalledWith(mockEventId);
   });
 
   it('should throw BabyNotFoundException when baby does not exist', async () => {
-    babyRepo.findById.mockResolvedValue(null);
+    babyOwnership.assertOwnership.mockRejectedValue(new BabyNotFoundException(mockBabyId));
 
     await expect(useCase.execute(mockBabyId, mockEventId, mockOwnerId)).rejects.toThrow(
       BabyNotFoundException,
@@ -99,10 +95,7 @@ describe('DeleteEventUseCase', () => {
   });
 
   it('should throw ForbiddenBabyAccessException when caller does not own baby', async () => {
-    babyRepo.findById.mockResolvedValue({
-      ...mockBaby,
-      ownerId: 'other-user',
-    });
+    babyOwnership.assertOwnership.mockRejectedValue(new ForbiddenBabyAccessException());
 
     await expect(useCase.execute(mockBabyId, mockEventId, mockOwnerId)).rejects.toThrow(
       ForbiddenBabyAccessException,
@@ -112,7 +105,7 @@ describe('DeleteEventUseCase', () => {
   });
 
   it('should throw EventNotFoundException when event does not exist', async () => {
-    babyRepo.findById.mockResolvedValue(mockBaby);
+    babyOwnership.assertOwnership.mockResolvedValue(mockBaby);
     eventRepo.findById.mockResolvedValue(null);
 
     await expect(useCase.execute(mockBabyId, mockEventId, mockOwnerId)).rejects.toThrow(
@@ -123,7 +116,7 @@ describe('DeleteEventUseCase', () => {
   });
 
   it('should throw EventNotFoundException when event babyId mismatches requested babyId', async () => {
-    babyRepo.findById.mockResolvedValue(mockBaby);
+    babyOwnership.assertOwnership.mockResolvedValue(mockBaby);
     eventRepo.findById.mockResolvedValue(
       new Event(
         mockEventId,

@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Injectable } from '@nestjs/common';
 import {
   CreateFeedParams,
@@ -11,11 +10,35 @@ import { Event as EventEntity } from '../../../events/domain/entities/event.enti
 import { PrismaService } from '../../../prisma/prisma.service';
 import { EventType, FeedType } from '@baby-tracker/shared-types';
 
+type PrismaFeedEventRecord = {
+  id: string;
+  eventId: string;
+  feedType: string;
+  leftDuration: number | null;
+  rightDuration: number | null;
+  preparedVolume: number | null;
+  consumedVolume: number | null;
+  brand: string | null;
+  stage: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+  event: {
+    id: string;
+    babyId: string;
+    type: string;
+    occurredAt: Date;
+    note: string;
+    createdBy: string;
+    createdAt: Date;
+    updatedAt: Date;
+  };
+};
+
 @Injectable()
 export class PrismaFeedEventRepository implements IFeedEventRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  private mapToEntity(dbFeed: any): FeedEvent {
+  private mapToEntity(dbFeed: PrismaFeedEventRecord): FeedEvent {
     const baseEvent = new EventEntity(
       dbFeed.event.id,
       dbFeed.event.babyId,
@@ -107,10 +130,7 @@ export class PrismaFeedEventRepository implements IFeedEventRepository {
     return this.mapToEntity(dbFeed);
   }
 
-  async findByBaby(
-    babyId: string,
-    filter?: ListFeedsFilter,
-  ): Promise<FeedEvent[]> {
+  async findByBaby(babyId: string, filter?: ListFeedsFilter): Promise<FeedEvent[]> {
     const dbFeeds = await this.prisma.feedEvent.findMany({
       where: {
         event: {
@@ -132,7 +152,7 @@ export class PrismaFeedEventRepository implements IFeedEventRepository {
       take: filter?.limit ?? 50,
     });
 
-    return dbFeeds.map((f) => this.mapToEntity(f));
+    return dbFeeds.map((f: PrismaFeedEventRecord) => this.mapToEntity(f));
   }
 
   async delete(eventId: string): Promise<void> {

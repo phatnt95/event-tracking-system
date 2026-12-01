@@ -1,8 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { IEventRepository } from '../../domain/repositories/event.repository.interface';
-import { IBabyRepository } from '../../../babies/domain/repositories/baby.repository.interface';
+import { BabyOwnershipService } from '../../../babies/application/services/baby-ownership.service';
 import { EventResponse } from '@baby-tracker/shared-types';
-import { BabyNotFoundException, ForbiddenBabyAccessException } from '../../../babies/domain/errors/baby.errors';
 import { EventNotFoundException } from '../../domain/errors/event.errors';
 import { Event } from '../../domain/entities/event.entity';
 
@@ -11,18 +10,11 @@ export class GetEventUseCase {
   constructor(
     @Inject(IEventRepository)
     private readonly eventRepo: IEventRepository,
-    @Inject(IBabyRepository)
-    private readonly babyRepo: IBabyRepository,
+    private readonly babyOwnership: BabyOwnershipService,
   ) {}
 
   async execute(babyId: string, eventId: string, ownerId: string): Promise<EventResponse> {
-    const baby = await this.babyRepo.findById(babyId);
-    if (!baby) {
-      throw new BabyNotFoundException(babyId);
-    }
-    if (baby.ownerId !== ownerId) {
-      throw new ForbiddenBabyAccessException();
-    }
+    await this.babyOwnership.assertOwnership(babyId, ownerId);
 
     const event = await this.eventRepo.findById(eventId);
     if (!event || event.babyId !== babyId) {
@@ -42,6 +34,7 @@ export class GetEventUseCase {
       createdBy: event.createdBy,
       createdAt: event.createdAt.toISOString(),
       updatedAt: event.updatedAt.toISOString(),
+      ...(event.growth ? { growth: event.growth } : {}),
     };
   }
 }

@@ -1,10 +1,6 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { DashboardResponse } from '@baby-tracker/shared-types';
-import { IBabyRepository } from '../../../babies/domain/repositories/baby.repository.interface';
-import {
-  BabyNotFoundException,
-  ForbiddenBabyAccessException,
-} from '../../../babies/domain/errors/baby.errors';
+import { BabyOwnershipService } from '../../../babies/application/services/baby-ownership.service';
 import {
   DashboardSummary,
   IDashboardRepository,
@@ -15,8 +11,7 @@ export class GetDashboardUseCase {
   constructor(
     @Inject(IDashboardRepository)
     private readonly dashboardRepository: IDashboardRepository,
-    @Inject(IBabyRepository)
-    private readonly babyRepository: IBabyRepository,
+    private readonly babyOwnership: BabyOwnershipService,
   ) {}
 
   async execute(
@@ -25,13 +20,7 @@ export class GetDashboardUseCase {
     date: string,
     timeZone?: string,
   ): Promise<DashboardResponse> {
-    const baby = await this.babyRepository.findById(babyId);
-    if (!baby) {
-      throw new BabyNotFoundException(babyId);
-    }
-    if (baby.ownerId !== ownerId) {
-      throw new ForbiddenBabyAccessException();
-    }
+    await this.babyOwnership.assertOwnership(babyId, ownerId);
 
     const [from, to] = this.getDayRange(date, timeZone ?? 'UTC');
     const summary = await this.dashboardRepository.getDailySummary(babyId, from, to);

@@ -1,22 +1,32 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
 import React, { useEffect, useState } from 'react';
 import { Baby, LogOut, User, LayoutDashboard, Home as HomeIcon, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { apiFetch } from '../lib/api';
+import { ApiError, apiFetch, clearAuthAndRedirect } from '../lib/api';
 
 export default function Header() {
   const pathname = usePathname();
   const [profile, setProfile] = useState<{ displayName: string; email: string } | null>(null);
 
   useEffect(() => {
+    const accessToken = localStorage.getItem('accessToken');
+    const refreshToken = localStorage.getItem('refreshToken');
+    if (!accessToken && !refreshToken) {
+      clearAuthAndRedirect();
+      return;
+    }
+
     const fetchProfile = async () => {
       try {
-        const user = await apiFetch<any>('/auth/me');
+        const user = await apiFetch<{ displayName: string; email: string }>('/auth/me');
         setProfile(user);
       } catch (err) {
+        if (err instanceof ApiError && (err.statusCode === 401 || err.statusCode === 403)) {
+          clearAuthAndRedirect();
+          return;
+        }
         console.error('Failed to load profile', err);
       }
     };
@@ -123,4 +133,3 @@ export default function Header() {
     </header>
   );
 }
-

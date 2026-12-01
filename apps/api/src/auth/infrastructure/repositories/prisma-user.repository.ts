@@ -1,14 +1,22 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Injectable } from '@nestjs/common';
 import { IUserRepository } from '../../domain/repositories/user.repository.interface';
 import { User as UserEntity } from '../../domain/entities/user.entity';
 import { PrismaService } from '../../../prisma/prisma.service';
 
+type PrismaUserRecord = {
+  id: string;
+  email: string;
+  password: string;
+  displayName: string;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
 @Injectable()
 export class PrismaUserRepository implements IUserRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  private mapToEntity(dbUser: any): UserEntity {
+  private mapToEntity(dbUser: PrismaUserRecord): UserEntity {
     return new UserEntity(
       dbUser.id,
       dbUser.email,

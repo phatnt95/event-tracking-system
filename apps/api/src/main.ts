@@ -20,8 +20,24 @@ async function bootstrap() {
   // Global prefix for API endpoints
   app.setGlobalPrefix('api');
 
+  // Enable graceful shutdown hooks (ensures PrismaService.onModuleDestroy runs on SIGTERM/SIGINT)
+  app.enableShutdownHooks();
+
   // CORS setup
-  app.enableCors();
+  const rawCorsOrigin = configService.get<string>('CORS_ORIGIN');
+  const nodeEnv = configService.get<string>('NODE_ENV');
+  const allowedOrigins = rawCorsOrigin
+    ? rawCorsOrigin
+        .split(',')
+        .map((origin) => origin.trim())
+        .filter(Boolean)
+    : [];
+  const corsOrigin =
+    allowedOrigins.length > 0 ? allowedOrigins : nodeEnv === 'production' ? false : true;
+
+  app.enableCors({
+    origin: corsOrigin,
+  });
 
   // Global Exception Filter
   app.useGlobalFilters(new AllExceptionsFilter());

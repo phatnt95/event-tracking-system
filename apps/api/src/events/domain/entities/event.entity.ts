@@ -26,6 +26,11 @@ export interface EventDiaperDetails {
   hasMucus: boolean;
 }
 
+export interface EventGrowthDetails {
+  weight: number;
+  height: number | null;
+}
+
 export class Event {
   constructor(
     public readonly id: string,
@@ -38,5 +43,6 @@ export class Event {
     public readonly updatedAt: Date,
     public readonly feed?: EventFeedDetails,
     public readonly diaper?: EventDiaperDetails,
+    public readonly growth?: EventGrowthDetails,
   ) {}
 }

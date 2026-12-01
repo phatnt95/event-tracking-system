@@ -1,16 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { UpdateFeedUseCase } from './update-feed.use-case';
 import { IFeedEventRepository } from '../../domain/repositories/feed-event.repository.interface';
-import { IBabyRepository } from '../../../babies/domain/repositories/baby.repository.interface';
+import { BabyOwnershipService } from '../../../babies/application/services/baby-ownership.service';
 import { EventType, FeedType, Gender } from '@baby-tracker/shared-types';
-import {
-  BabyNotFoundException,
-  ForbiddenBabyAccessException,
-} from '../../../babies/domain/errors/baby.errors';
-import {
-  FeedNotFoundException,
-  InvalidFeedVolumeException,
-} from '../../domain/errors/feed.errors';
+import { FeedNotFoundException, InvalidFeedVolumeException } from '../../domain/errors/feed.errors';
 import { FeedEvent } from '../../domain/entities/feed-event.entity';
 import { Event } from '../../../events/domain/entities/event.entity';
 import { Baby } from '../../../babies/domain/entities/baby.entity';
@@ -18,7 +11,7 @@ import { Baby } from '../../../babies/domain/entities/baby.entity';
 describe('UpdateFeedUseCase', () => {
   let useCase: UpdateFeedUseCase;
   let feedRepo: jest.Mocked<IFeedEventRepository>;
-  let babyRepo: jest.Mocked<IBabyRepository>;
+  let babyOwnership: jest.Mocked<Pick<BabyOwnershipService, 'assertOwnership'>>;
 
   const mockOwnerId = 'user-123';
   const mockBabyId = 'baby-456';
@@ -96,29 +89,25 @@ describe('UpdateFeedUseCase', () => {
       delete: jest.fn(),
     };
 
-    const mockBabyRepoProvider = {
-      create: jest.fn(),
-      update: jest.fn(),
-      findById: jest.fn(),
-      findByOwner: jest.fn(),
-      archive: jest.fn(),
+    const mockBabyOwnershipProvider = {
+      assertOwnership: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UpdateFeedUseCase,
         { provide: IFeedEventRepository, useValue: mockFeedRepoProvider },
-        { provide: IBabyRepository, useValue: mockBabyRepoProvider },
+        { provide: BabyOwnershipService, useValue: mockBabyOwnershipProvider },
       ],
     }).compile();
 
     useCase = module.get<UpdateFeedUseCase>(UpdateFeedUseCase);
     feedRepo = module.get(IFeedEventRepository);
-    babyRepo = module.get(IBabyRepository);
+    babyOwnership = module.get(BabyOwnershipService);
   });
 
   it('should update feed event successfully', async () => {
-    babyRepo.findById.mockResolvedValue(mockBaby);
+    babyOwnership.assertOwnership.mockResolvedValue(mockBaby);
     feedRepo.findById.mockResolvedValue(mockExistingFeed);
     feedRepo.update.mockResolvedValue(mockUpdatedFeed);
 
@@ -144,24 +133,24 @@ describe('UpdateFeedUseCase', () => {
   });
 
   it('should throw InvalidFeedVolumeException when updated consumed volume > prepared volume', async () => {
-    babyRepo.findById.mockResolvedValue(mockBaby);
+    babyOwnership.assertOwnership.mockResolvedValue(mockBaby);
     feedRepo.findById.mockResolvedValue(mockExistingFeed);
 
     const dto = { consumedVolume: 200 }; // prepared is 150
 
-    await expect(
-      useCase.execute(mockBabyId, mockEventId, mockOwnerId, dto),
-    ).rejects.toThrow(InvalidFeedVolumeException);
+    await expect(useCase.execute(mockBabyId, mockEventId, mockOwnerId, dto)).rejects.toThrow(
+      InvalidFeedVolumeException,
+    );
 
     expect(feedRepo.update).not.toHaveBeenCalled();
   });
 
   it('should throw FeedNotFoundException when feed event does not exist', async () => {
-    babyRepo.findById.mockResolvedValue(mockBaby);
+    babyOwnership.assertOwnership.mockResolvedValue(mockBaby);
     feedRepo.findById.mockResolvedValue(null);
 
-    await expect(
-      useCase.execute(mockBabyId, mockEventId, mockOwnerId, {}),
-    ).rejects.toThrow(FeedNotFoundException);
+    await expect(useCase.execute(mockBabyId, mockEventId, mockOwnerId, {})).rejects.toThrow(
+      FeedNotFoundException,
+    );
   });
 });

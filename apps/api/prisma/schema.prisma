@@ -114,6 +114,7 @@ model Event {
   creator     User              @relation(fields: [createdBy], references: [id])
   feedEvent   FeedEvent?
   diaperEvent DiaperEvent?
+  growthEvent GrowthEvent?
   auditLogs   EventAuditLog[]
   attachments EventAttachment[]
   createdAt   DateTime          @default(now())
@@ -152,6 +153,16 @@ model DiaperEvent {
   hasMucus        Boolean          @default(false)
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
+}
+
+model GrowthEvent {
+  id        String   @id @default(uuid())
+  eventId   String   @unique
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  weight    Float    @map("weightKg")
+  height    Float?   @map("heightCm")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 

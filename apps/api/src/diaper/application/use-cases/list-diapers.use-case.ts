@@ -1,10 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { DiaperResponse } from '@baby-tracker/shared-types';
-import { IBabyRepository } from '../../../babies/domain/repositories/baby.repository.interface';
-import {
-  BabyNotFoundException,
-  ForbiddenBabyAccessException,
-} from '../../../babies/domain/errors/baby.errors';
+import { BabyOwnershipService } from '../../../babies/application/services/baby-ownership.service';
 import { ListDiapersQueryDto } from '../dtos/list-diapers-query.dto';
 import { DiaperEvent } from '../../domain/entities/diaper-event.entity';
 import { IDiaperEventRepository } from '../../domain/repositories/diaper-event.repository.interface';
@@ -13,7 +9,7 @@ import { IDiaperEventRepository } from '../../domain/repositories/diaper-event.r
 export class ListDiapersUseCase {
   constructor(
     @Inject(IDiaperEventRepository) private readonly diaperRepo: IDiaperEventRepository,
-    @Inject(IBabyRepository) private readonly babyRepo: IBabyRepository,
+    private readonly babyOwnership: BabyOwnershipService,
   ) {}
 
   async execute(
@@ -21,9 +17,7 @@ export class ListDiapersUseCase {
     ownerId: string,
     query: ListDiapersQueryDto,
   ): Promise<DiaperResponse[]> {
-    const baby = await this.babyRepo.findById(babyId);
-    if (!baby) throw new BabyNotFoundException(babyId);
-    if (baby.ownerId !== ownerId) throw new ForbiddenBabyAccessException();
+    await this.babyOwnership.assertOwnership(babyId, ownerId);
     const diapers = await this.diaperRepo.findByBaby(babyId, {
       status: query.status,
       from: query.from ? new Date(query.from) : undefined,

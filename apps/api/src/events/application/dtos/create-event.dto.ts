@@ -1,4 +1,4 @@
-import { IsString, IsEnum, IsDateString, IsOptional } from 'class-validator';
+import { IsString, IsEnum, IsDateString, IsOptional, IsNumber, IsPositive } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { EventType } from '@baby-tracker/shared-types';
 
@@ -27,4 +27,24 @@ export class CreateEventDto {
   @IsString()
   @IsOptional()
   note?: string;
+
+  @ApiProperty({
+    example: 6.5,
+    description: 'Weight in kg (only for GROWTH events)',
+    required: false,
+  })
+  @IsNumber()
+  @IsPositive()
+  @IsOptional()
+  weight?: number;
+
+  @ApiProperty({
+    example: 62.5,
+    description: 'Height in cm (only for GROWTH events)',
+    required: false,
+  })
+  @IsNumber()
+  @IsPositive()
+  @IsOptional()
+  height?: number;
 }

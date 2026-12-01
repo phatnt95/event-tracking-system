@@ -1,11 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { IFeedEventRepository } from '../../domain/repositories/feed-event.repository.interface';
-import { IBabyRepository } from '../../../babies/domain/repositories/baby.repository.interface';
+import { BabyOwnershipService } from '../../../babies/application/services/baby-ownership.service';
 import { FeedResponse, EventType } from '@baby-tracker/shared-types';
-import {
-  BabyNotFoundException,
-  ForbiddenBabyAccessException,
-} from '../../../babies/domain/errors/baby.errors';
 import { FeedNotFoundException } from '../../domain/errors/feed.errors';
 import { FeedEvent } from '../../domain/entities/feed-event.entity';
 
@@ -14,22 +10,11 @@ export class GetFeedUseCase {
   constructor(
     @Inject(IFeedEventRepository)
     private readonly feedRepo: IFeedEventRepository,
-    @Inject(IBabyRepository)
-    private readonly babyRepo: IBabyRepository,
+    private readonly babyOwnership: BabyOwnershipService,
   ) {}
 
-  async execute(
-    babyId: string,
-    eventId: string,
-    ownerId: string,
-  ): Promise<FeedResponse> {
-    const baby = await this.babyRepo.findById(babyId);
-    if (!baby) {
-      throw new BabyNotFoundException(babyId);
-    }
-    if (baby.ownerId !== ownerId) {
-      throw new ForbiddenBabyAccessException();
-    }
+  async execute(babyId: string, eventId: string, ownerId: string): Promise<FeedResponse> {
+    await this.babyOwnership.assertOwnership(babyId, ownerId);
 
     const feed = await this.feedRepo.findById(eventId);
     if (!feed || feed.baseEvent.babyId !== babyId) {

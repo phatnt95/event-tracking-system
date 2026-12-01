@@ -1,8 +1,7 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { IEventRepository } from '../../domain/repositories/event.repository.interface';
-import { IBabyRepository } from '../../../babies/domain/repositories/baby.repository.interface';
-import { EventResponse } from '@baby-tracker/shared-types';
-import { BabyNotFoundException, ForbiddenBabyAccessException } from '../../../babies/domain/errors/baby.errors';
+import { BabyOwnershipService } from '../../../babies/application/services/baby-ownership.service';
+import { EventResponse, EventType } from '@baby-tracker/shared-types';
 import { EventNotFoundException } from '../../domain/errors/event.errors';
 import { UpdateEventDto } from '../dtos/update-event.dto';
 import { Event } from '../../domain/entities/event.entity';
@@ -12,27 +11,49 @@ export class UpdateEventUseCase {
   constructor(
     @Inject(IEventRepository)
     private readonly eventRepo: IEventRepository,
-    @Inject(IBabyRepository)
-    private readonly babyRepo: IBabyRepository,
+    private readonly babyOwnership: BabyOwnershipService,
   ) {}
 
-  async execute(babyId: string, eventId: string, ownerId: string, dto: UpdateEventDto): Promise<EventResponse> {
-    const baby = await this.babyRepo.findById(babyId);
-    if (!baby) {
-      throw new BabyNotFoundException(babyId);
-    }
-    if (baby.ownerId !== ownerId) {
-      throw new ForbiddenBabyAccessException();
-    }
+  async execute(
+    babyId: string,
+    eventId: string,
+    ownerId: string,
+    dto: UpdateEventDto,
+  ): Promise<EventResponse> {
+    await this.babyOwnership.assertOwnership(babyId, ownerId);
 
     const existing = await this.eventRepo.findById(eventId);
     if (!existing || existing.babyId !== babyId) {
       throw new EventNotFoundException(eventId);
     }
 
+    const hasWeightField = dto.weight !== undefined;
+    const hasHeightField = dto.height !== undefined;
+
+    let growthPayload: { weight: number; height: number | null } | undefined;
+
+    if (existing.type !== EventType.GROWTH) {
+      if ((hasWeightField && dto.weight !== null) || (hasHeightField && dto.height !== null)) {
+        throw new BadRequestException('weight and height are only supported for GROWTH events');
+      }
+    } else if (hasWeightField || hasHeightField) {
+      const nextWeight = hasWeightField ? (dto.weight ?? null) : (existing.growth?.weight ?? null);
+      const nextHeight = hasHeightField ? (dto.height ?? null) : (existing.growth?.height ?? null);
+
+      if (nextWeight === null) {
+        throw new BadRequestException('weight is required for GROWTH events');
+      }
+
+      growthPayload = {
+        weight: nextWeight,
+        height: nextHeight,
+      };
+    }
+
     const event = await this.eventRepo.update(eventId, {
       occurredAt: dto.occurredAt ? new Date(dto.occurredAt) : undefined,
       note: dto.note,
+      ...(growthPayload ? { growth: growthPayload } : {}),
     });
 
     return this.toResponse(event);
@@ -48,6 +69,7 @@ export class UpdateEventUseCase {
       createdBy: event.createdBy,
       createdAt: event.createdAt.toISOString(),
       updatedAt: event.updatedAt.toISOString(),
+      ...(event.growth ? { growth: event.growth } : {}),
     };
   }
 }

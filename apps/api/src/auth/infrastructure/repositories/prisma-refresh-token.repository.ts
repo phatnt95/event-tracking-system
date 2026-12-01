@@ -1,14 +1,23 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Injectable } from '@nestjs/common';
 import { IRefreshTokenRepository } from '../../domain/repositories/refresh-token.repository.interface';
 import { RefreshToken as RefreshTokenEntity } from '../../domain/entities/refresh-token.entity';
 import { PrismaService } from '../../../prisma/prisma.service';
 
+type PrismaRefreshTokenRecord = {
+  id: string;
+  token: string;
+  userId: string;
+  expiresAt: Date;
+  isRevoked: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
 @Injectable()
 export class PrismaRefreshTokenRepository implements IRefreshTokenRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  private mapToEntity(dbToken: any): RefreshTokenEntity {
+  private mapToEntity(dbToken: PrismaRefreshTokenRecord): RefreshTokenEntity {
     return new RefreshTokenEntity(
       dbToken.id,
       dbToken.token,

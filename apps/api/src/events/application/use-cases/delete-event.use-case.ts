@@ -1,7 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { IEventRepository } from '../../domain/repositories/event.repository.interface';
-import { IBabyRepository } from '../../../babies/domain/repositories/baby.repository.interface';
-import { BabyNotFoundException, ForbiddenBabyAccessException } from '../../../babies/domain/errors/baby.errors';
+import { BabyOwnershipService } from '../../../babies/application/services/baby-ownership.service';
 import { EventNotFoundException } from '../../domain/errors/event.errors';
 
 @Injectable()
@@ -9,18 +8,11 @@ export class DeleteEventUseCase {
   constructor(
     @Inject(IEventRepository)
     private readonly eventRepo: IEventRepository,
-    @Inject(IBabyRepository)
-    private readonly babyRepo: IBabyRepository,
+    private readonly babyOwnership: BabyOwnershipService,
   ) {}
 
   async execute(babyId: string, eventId: string, ownerId: string): Promise<void> {
-    const baby = await this.babyRepo.findById(babyId);
-    if (!baby) {
-      throw new BabyNotFoundException(babyId);
-    }
-    if (baby.ownerId !== ownerId) {
-      throw new ForbiddenBabyAccessException();
-    }
+    await this.babyOwnership.assertOwnership(babyId, ownerId);
 
     const event = await this.eventRepo.findById(eventId);
     if (!event || event.babyId !== babyId) {

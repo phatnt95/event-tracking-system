@@ -11,19 +11,26 @@ export class JwtTokenService implements ITokenService {
     private readonly configService: ConfigService,
   ) {}
 
+  private getRequiredSecret(key: 'JWT_SECRET' | 'JWT_REFRESH_SECRET'): string {
+    const secret = this.configService.get<string>(key);
+    if (!secret || secret.trim().length === 0) {
+      throw new Error(`Missing required environment variable: ${key}`);
+    }
+    return secret;
+  }
+
   async generateTokens(payload: { userId: string; email: string }): Promise<{
     accessToken: string;
     refreshToken: string;
     expiresAt: Date;
   }> {
+    const accessTokenSecret = this.getRequiredSecret('JWT_SECRET');
+    const refreshTokenSecret = this.getRequiredSecret('JWT_REFRESH_SECRET');
+
     const accessToken = this.jwtService.sign(payload, {
-      secret: this.configService.get<string>('JWT_SECRET'),
+      secret: accessTokenSecret,
       expiresIn: (this.configService.get<string>('JWT_EXPIRES_IN') as any) || '15m',
     });
-
-    const refreshTokenSecret =
-      this.configService.get<string>('JWT_REFRESH_SECRET') ||
-      this.configService.get<string>('JWT_SECRET');
 
     const refreshExpiresIn = this.configService.get<string>('JWT_REFRESH_EXPIRES_IN') || '7d';
 
@@ -44,15 +51,14 @@ export class JwtTokenService implements ITokenService {
   }
 
   async verifyAccessToken(token: string): Promise<{ userId: string; email: string }> {
+    const accessTokenSecret = this.getRequiredSecret('JWT_SECRET');
     return this.jwtService.verifyAsync(token, {
-      secret: this.configService.get<string>('JWT_SECRET'),
+      secret: accessTokenSecret,
     });
   }
 
   async verifyRefreshToken(token: string): Promise<{ userId: string; email: string }> {
-    const refreshTokenSecret =
-      this.configService.get<string>('JWT_REFRESH_SECRET') ||
-      this.configService.get<string>('JWT_SECRET');
+    const refreshTokenSecret = this.getRequiredSecret('JWT_REFRESH_SECRET');
 
     return this.jwtService.verifyAsync(token, {
       secret: refreshTokenSecret,

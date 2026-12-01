@@ -7,6 +7,13 @@ import {
   IDashboardRepository,
 } from '../../domain/repositories/dashboard.repository.interface';
 
+type DiaperCountGroup = {
+  status: string;
+  _count: {
+    _all: number;
+  };
+};
+
 @Injectable()
 export class PrismaDashboardRepository implements IDashboardRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -95,8 +102,16 @@ export class PrismaDashboardRepository implements IDashboardRepository {
         }),
       ]);
 
-    const countByStatus = new Map(diaperCounts.map((count) => [count.status, count._count._all]));
-    const diaperChangeCount = diaperCounts.reduce((total, count) => total + count._count._all, 0);
+    const countByStatus = new Map<string, number>(
+      diaperCounts.map((count: DiaperCountGroup): [string, number] => [
+        count.status,
+        count._count._all,
+      ]),
+    );
+    const diaperChangeCount: number = diaperCounts.reduce(
+      (total: number, count: DiaperCountGroup): number => total + count._count._all,
+      0,
+    );
     const breastfeedingLeftDurationMinutes = breastfeedingDurations._sum.leftDuration ?? 0;
     const breastfeedingRightDurationMinutes = breastfeedingDurations._sum.rightDuration ?? 0;
 

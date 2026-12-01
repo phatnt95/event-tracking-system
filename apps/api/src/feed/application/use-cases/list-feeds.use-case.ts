@@ -1,12 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { IFeedEventRepository } from '../../domain/repositories/feed-event.repository.interface';
-import { IBabyRepository } from '../../../babies/domain/repositories/baby.repository.interface';
+import { BabyOwnershipService } from '../../../babies/application/services/baby-ownership.service';
 import { ListFeedsQueryDto } from '../dtos/list-feeds-query.dto';
 import { FeedResponse, EventType } from '@baby-tracker/shared-types';
-import {
-  BabyNotFoundException,
-  ForbiddenBabyAccessException,
-} from '../../../babies/domain/errors/baby.errors';
 import { FeedEvent } from '../../domain/entities/feed-event.entity';
 
 @Injectable()
@@ -14,8 +10,7 @@ export class ListFeedsUseCase {
   constructor(
     @Inject(IFeedEventRepository)
     private readonly feedRepo: IFeedEventRepository,
-    @Inject(IBabyRepository)
-    private readonly babyRepo: IBabyRepository,
+    private readonly babyOwnership: BabyOwnershipService,
   ) {}
 
   async execute(
@@ -23,13 +18,7 @@ export class ListFeedsUseCase {
     ownerId: string,
     query: ListFeedsQueryDto,
   ): Promise<FeedResponse[]> {
-    const baby = await this.babyRepo.findById(babyId);
-    if (!baby) {
-      throw new BabyNotFoundException(babyId);
-    }
-    if (baby.ownerId !== ownerId) {
-      throw new ForbiddenBabyAccessException();
-    }
+    await this.babyOwnership.assertOwnership(babyId, ownerId);
 
     const feeds = await this.feedRepo.findByBaby(babyId, {
       feedType: query.feedType,

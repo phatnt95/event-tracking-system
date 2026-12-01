@@ -1,22 +1,23 @@
 import { GetDashboardUseCase } from './get-dashboard.use-case';
 import { DashboardDiaperChangeStatus, DiaperStatus, FeedType } from '@baby-tracker/shared-types';
-import { IBabyRepository } from '../../../babies/domain/repositories/baby.repository.interface';
+import { BabyOwnershipService } from '../../../babies/application/services/baby-ownership.service';
+import { ForbiddenBabyAccessException } from '../../../babies/domain/errors/baby.errors';
 
 describe('GetDashboardUseCase', () => {
   const dashboardRepository = {
     getDailySummary: jest.fn(),
   };
-  const babyRepository = {
-    findById: jest.fn(),
+  const babyOwnership = {
+    assertOwnership: jest.fn(),
   };
   const useCase = new GetDashboardUseCase(
     dashboardRepository,
-    babyRepository as unknown as IBabyRepository,
+    babyOwnership as unknown as BabyOwnershipService,
   );
 
   beforeEach(() => {
     jest.clearAllMocks();
-    babyRepository.findById.mockResolvedValue({ ownerId: 'user-1' });
+    babyOwnership.assertOwnership.mockResolvedValue({ ownerId: 'user-1' });
     dashboardRepository.getDailySummary.mockResolvedValue({
       feedCount: 3,
       milkIntakeMl: 620,
@@ -60,7 +61,7 @@ describe('GetDashboardUseCase', () => {
   });
 
   it('rejects a dashboard request for a baby owned by someone else', async () => {
-    babyRepository.findById.mockResolvedValue({ ownerId: 'another-user' });
+    babyOwnership.assertOwnership.mockRejectedValue(new ForbiddenBabyAccessException());
 
     await expect(useCase.execute('baby-1', 'user-1', '2026-07-30', 'UTC')).rejects.toThrow(
       'You do not have access permissions',

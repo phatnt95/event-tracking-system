@@ -1,4 +1,4 @@
-import { IsString, IsDateString, IsOptional } from 'class-validator';
+import { IsString, IsDateString, IsOptional, IsNumber, IsPositive } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class UpdateEventDto {
@@ -19,4 +19,28 @@ export class UpdateEventDto {
   @IsString()
   @IsOptional()
   note?: string;
+
+  @ApiProperty({
+    example: 6.8,
+    description: 'Updated weight in kg (only for GROWTH events)',
+    required: false,
+    nullable: true,
+    type: Number,
+  })
+  @IsNumber()
+  @IsPositive()
+  @IsOptional()
+  weight?: number | null;
+
+  @ApiProperty({
+    example: 63.0,
+    description: 'Updated height in cm (only for GROWTH events)',
+    required: false,
+    nullable: true,
+    type: Number,
+  })
+  @IsNumber()
+  @IsPositive()
+  @IsOptional()
+  height?: number | null;
 }

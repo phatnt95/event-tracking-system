@@ -1,15 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { IEventRepository } from '../../domain/repositories/event.repository.interface';
-import { IBabyRepository } from '../../../babies/domain/repositories/baby.repository.interface';
-import {
-  EventResponse,
-  EventTimelineResponse,
-  TimelineEventResponse,
-} from '@baby-tracker/shared-types';
-import {
-  BabyNotFoundException,
-  ForbiddenBabyAccessException,
-} from '../../../babies/domain/errors/baby.errors';
+import { BabyOwnershipService } from '../../../babies/application/services/baby-ownership.service';
+import { EventTimelineResponse, TimelineEventResponse } from '@baby-tracker/shared-types';
 import { ListEventsQueryDto } from '../dtos/list-events-query.dto';
 import { Event } from '../../domain/entities/event.entity';
 
@@ -18,8 +10,7 @@ export class ListEventsUseCase {
   constructor(
     @Inject(IEventRepository)
     private readonly eventRepo: IEventRepository,
-    @Inject(IBabyRepository)
-    private readonly babyRepo: IBabyRepository,
+    private readonly babyOwnership: BabyOwnershipService,
   ) {}
 
   async execute(
@@ -27,13 +18,7 @@ export class ListEventsUseCase {
     ownerId: string,
     query: ListEventsQueryDto,
   ): Promise<EventTimelineResponse> {
-    const baby = await this.babyRepo.findById(babyId);
-    if (!baby) {
-      throw new BabyNotFoundException(babyId);
-    }
-    if (baby.ownerId !== ownerId) {
-      throw new ForbiddenBabyAccessException();
-    }
+    await this.babyOwnership.assertOwnership(babyId, ownerId);
 
     const page = await this.eventRepo.findByBaby(babyId, {
       type: query.type,
@@ -62,6 +47,7 @@ export class ListEventsUseCase {
       updatedAt: event.updatedAt.toISOString(),
       feed: event.feed,
       diaper: event.diaper,
+      growth: event.growth,
     };
   }
 }

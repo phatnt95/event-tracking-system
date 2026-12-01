@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ListFeedsUseCase } from './list-feeds.use-case';
 import { IFeedEventRepository } from '../../domain/repositories/feed-event.repository.interface';
-import { IBabyRepository } from '../../../babies/domain/repositories/baby.repository.interface';
+import { BabyOwnershipService } from '../../../babies/application/services/baby-ownership.service';
 import { EventType, FeedType, Gender } from '@baby-tracker/shared-types';
 import {
   BabyNotFoundException,
@@ -14,7 +14,7 @@ import { Baby } from '../../../babies/domain/entities/baby.entity';
 describe('ListFeedsUseCase', () => {
   let useCase: ListFeedsUseCase;
   let feedRepo: jest.Mocked<IFeedEventRepository>;
-  let babyRepo: jest.Mocked<IBabyRepository>;
+  let babyOwnership: jest.Mocked<Pick<BabyOwnershipService, 'assertOwnership'>>;
 
   const mockOwnerId = 'user-123';
   const mockBabyId = 'baby-456';
@@ -63,35 +63,31 @@ describe('ListFeedsUseCase', () => {
       delete: jest.fn(),
     };
 
-    const mockBabyRepoProvider = {
-      create: jest.fn(),
-      update: jest.fn(),
-      findById: jest.fn(),
-      findByOwner: jest.fn(),
-      archive: jest.fn(),
+    const mockBabyOwnershipProvider = {
+      assertOwnership: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ListFeedsUseCase,
         { provide: IFeedEventRepository, useValue: mockFeedRepoProvider },
-        { provide: IBabyRepository, useValue: mockBabyRepoProvider },
+        { provide: BabyOwnershipService, useValue: mockBabyOwnershipProvider },
       ],
     }).compile();
 
     useCase = module.get<ListFeedsUseCase>(ListFeedsUseCase);
     feedRepo = module.get(IFeedEventRepository);
-    babyRepo = module.get(IBabyRepository);
+    babyOwnership = module.get(BabyOwnershipService);
   });
 
   it('should return list of feeds for baby', async () => {
-    babyRepo.findById.mockResolvedValue(mockBaby);
+    babyOwnership.assertOwnership.mockResolvedValue(mockBaby);
     feedRepo.findByBaby.mockResolvedValue(mockFeeds);
 
     const query = { feedType: FeedType.BREASTFEEDING };
     const result = await useCase.execute(mockBabyId, mockOwnerId, query);
 
-    expect(babyRepo.findById).toHaveBeenCalledWith(mockBabyId);
+    expect(babyOwnership.assertOwnership).toHaveBeenCalledWith(mockBabyId, mockOwnerId);
     expect(feedRepo.findByBaby).toHaveBeenCalledWith(mockBabyId, {
       feedType: FeedType.BREASTFEEDING,
       from: undefined,
@@ -103,7 +99,7 @@ describe('ListFeedsUseCase', () => {
   });
 
   it('should throw BabyNotFoundException when baby is missing', async () => {
-    babyRepo.findById.mockResolvedValue(null);
+    babyOwnership.assertOwnership.mockRejectedValue(new BabyNotFoundException(mockBabyId));
 
     await expect(useCase.execute(mockBabyId, mockOwnerId, {})).rejects.toThrow(
       BabyNotFoundException,
@@ -112,10 +108,7 @@ describe('ListFeedsUseCase', () => {
   });
 
   it('should throw ForbiddenBabyAccessException when caller does not own baby', async () => {
-    babyRepo.findById.mockResolvedValue({
-      ...mockBaby,
-      ownerId: 'other-user',
-    });
+    babyOwnership.assertOwnership.mockRejectedValue(new ForbiddenBabyAccessException());
 
     await expect(useCase.execute(mockBabyId, mockOwnerId, {})).rejects.toThrow(
       ForbiddenBabyAccessException,

@@ -1,10 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { DiaperResponse, DiaperStatus } from '@baby-tracker/shared-types';
-import { IBabyRepository } from '../../../babies/domain/repositories/baby.repository.interface';
-import {
-  BabyNotFoundException,
-  ForbiddenBabyAccessException,
-} from '../../../babies/domain/errors/baby.errors';
+import { BabyOwnershipService } from '../../../babies/application/services/baby-ownership.service';
 import { CreateDiaperDto } from '../dtos/create-diaper.dto';
 import { DiaperEvent } from '../../domain/entities/diaper-event.entity';
 import { IDiaperEventRepository } from '../../domain/repositories/diaper-event.repository.interface';
@@ -15,12 +11,11 @@ export class CreateDiaperUseCase {
   constructor(
     @Inject(IDiaperEventRepository)
     private readonly diaperRepo: IDiaperEventRepository,
-    @Inject(IBabyRepository)
-    private readonly babyRepo: IBabyRepository,
+    private readonly babyOwnership: BabyOwnershipService,
   ) {}
 
   async execute(babyId: string, ownerId: string, dto: CreateDiaperDto): Promise<DiaperResponse> {
-    await this.assertBabyAccess(babyId, ownerId);
+    await this.babyOwnership.assertOwnership(babyId, ownerId);
     this.assertValidConfiguration(dto.status, dto);
 
     const diaper = await this.diaperRepo.create({
@@ -37,12 +32,6 @@ export class CreateDiaperUseCase {
     });
 
     return this.toResponse(diaper);
-  }
-
-  private async assertBabyAccess(babyId: string, ownerId: string): Promise<void> {
-    const baby = await this.babyRepo.findById(babyId);
-    if (!baby) throw new BabyNotFoundException(babyId);
-    if (baby.ownerId !== ownerId) throw new ForbiddenBabyAccessException();
   }
 
   private assertValidConfiguration(status: DiaperStatus, dto: CreateDiaperDto): void {

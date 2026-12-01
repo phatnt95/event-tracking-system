@@ -16,6 +16,29 @@ import {
 import { DiaperEvent } from '../../domain/entities/diaper-event.entity';
 import { Event as EventEntity } from '../../../events/domain/entities/event.entity';
 
+type PrismaDiaperEventRecord = {
+  id: string;
+  eventId: string;
+  status: string;
+  hasBlood: boolean;
+  hasMucus: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+  poopColor: string | null;
+  poopConsistency: string | null;
+  poopAmount: string | null;
+  event: {
+    id: string;
+    babyId: string;
+    type: string;
+    occurredAt: Date;
+    note: string;
+    createdBy: string;
+    createdAt: Date;
+    updatedAt: Date;
+  };
+};
+
 @Injectable()
 export class PrismaDiaperEventRepository implements IDiaperEventRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -76,7 +99,7 @@ export class PrismaDiaperEventRepository implements IDiaperEventRepository {
       take: filter?.limit ?? 50,
     });
 
-    return results.map((result) => this.mapToEntity(result));
+    return results.map((result: PrismaDiaperEventRecord) => this.mapToEntity(result));
   }
 
   async update(eventId: string, params: UpdateDiaperParams): Promise<DiaperEvent> {
@@ -106,28 +129,7 @@ export class PrismaDiaperEventRepository implements IDiaperEventRepository {
     await this.prisma.event.delete({ where: { id: eventId } });
   }
 
-  private mapToEntity(result: {
-    id: string;
-    eventId: string;
-    status: string;
-    hasBlood: boolean;
-    hasMucus: boolean;
-    createdAt: Date;
-    updatedAt: Date;
-    poopColor: string | null;
-    poopConsistency: string | null;
-    poopAmount: string | null;
-    event: {
-      id: string;
-      babyId: string;
-      type: string;
-      occurredAt: Date;
-      note: string;
-      createdBy: string;
-      createdAt: Date;
-      updatedAt: Date;
-    };
-  }): DiaperEvent {
+  private mapToEntity(result: PrismaDiaperEventRecord): DiaperEvent {
     return new DiaperEvent(
       result.id,
       result.eventId,

@@ -25,6 +25,7 @@ import {
   TimelineEventResponse,
 } from '@baby-tracker/shared-types';
 import Header from '../components/Header';
+import QuickLogActions from '../components/QuickLogActions';
 import { apiFetch, getErrorMessage } from '../lib/api';
 
 function formatAge(birthday: string): string {
@@ -376,35 +377,9 @@ export default function Home() {
                 Log activity
               </h2>
               {selectedBabyId ? (
-                <div className="grid grid-cols-3 gap-4">
-                  <Link
-                    href={`/babies/${selectedBabyId}/events?type=${EventType.FEED}`}
-                    className="flex flex-col items-center justify-center rounded-2xl border border-transparent bg-orange-50 p-4 transition hover:border-orange-200 hover:bg-orange-100 dark:bg-orange-950/20"
-                  >
-                    <Droplets className="mb-2 h-6 w-6 text-orange-500" />
-                    <span className="text-xs font-semibold text-orange-700 dark:text-orange-400">
-                      Feeding
-                    </span>
-                  </Link>
-                  <Link
-                    href={`/babies/${selectedBabyId}/events?type=${EventType.DIAPER}`}
-                    className="flex flex-col items-center justify-center rounded-2xl border border-transparent bg-emerald-50 p-4 transition hover:border-emerald-200 hover:bg-emerald-100 dark:bg-emerald-950/20"
-                  >
-                    <Activity className="mb-2 h-6 w-6 text-emerald-500" />
-                    <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                      Diaper
-                    </span>
-                  </Link>
-                  <Link
-                    href={`/babies/${selectedBabyId}/events?type=${EventType.SLEEP}`}
-                    className="flex flex-col items-center justify-center rounded-2xl border border-transparent bg-indigo-50 p-4 transition hover:border-indigo-200 hover:bg-indigo-100 dark:bg-indigo-950/20"
-                  >
-                    <Moon className="mb-2 h-6 w-6 text-indigo-500" />
-                    <span className="text-xs font-semibold text-indigo-700 dark:text-indigo-400">
-                      Sleep
-                    </span>
-                  </Link>
-                </div>
+                <QuickLogActions
+                  hrefForType={(type) => `/babies/${selectedBabyId}/events?type=${type}`}
+                />
               ) : (
                 <p className="text-sm text-neutral-500">Add a baby before logging an activity.</p>
               )}

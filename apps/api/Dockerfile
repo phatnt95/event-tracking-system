@@ -15,6 +15,7 @@ RUN pnpm install
 
 COPY . .
 RUN pnpm --filter @baby-tracker/shared-types build
+RUN pnpm --filter api prisma:generate
 
 EXPOSE 3000
 CMD ["pnpm", "--filter", "api", "start:dev"]

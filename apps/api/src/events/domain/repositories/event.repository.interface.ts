@@ -15,6 +15,11 @@ export interface EventTimelinePage {
   nextCursor: string | null;
 }
 
+export interface GrowthEventInput {
+  weight: number;
+  height?: number | null;
+}
+
 export interface IEventRepository {
   create(event: {
     babyId: string;
@@ -22,6 +27,7 @@ export interface IEventRepository {
     occurredAt: Date;
     note: string;
     createdBy: string;
+    growth?: GrowthEventInput;
   }): Promise<Event>;
 
   update(
@@ -29,6 +35,7 @@ export interface IEventRepository {
     event: {
       occurredAt?: Date;
       note?: string;
+      growth?: GrowthEventInput;
     },
   ): Promise<Event>;
 

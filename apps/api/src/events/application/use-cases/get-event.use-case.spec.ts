@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { GetEventUseCase } from './get-event.use-case';
 import { IEventRepository } from '../../domain/repositories/event.repository.interface';
-import { IBabyRepository } from '../../../babies/domain/repositories/baby.repository.interface';
+import { BabyOwnershipService } from '../../../babies/application/services/baby-ownership.service';
 import { EventType, Gender } from '@baby-tracker/shared-types';
 import {
   BabyNotFoundException,
@@ -14,7 +14,7 @@ import { Baby } from '../../../babies/domain/entities/baby.entity';
 describe('GetEventUseCase', () => {
   let useCase: GetEventUseCase;
   let eventRepo: jest.Mocked<IEventRepository>;
-  let babyRepo: jest.Mocked<IBabyRepository>;
+  let babyOwnership: jest.Mocked<Pick<BabyOwnershipService, 'assertOwnership'>>;
 
   const mockOwnerId = 'user-123';
   const mockBabyId = 'baby-456';
@@ -55,34 +55,30 @@ describe('GetEventUseCase', () => {
       delete: jest.fn(),
     };
 
-    const mockBabyRepoProvider = {
-      create: jest.fn(),
-      update: jest.fn(),
-      findById: jest.fn(),
-      findByOwner: jest.fn(),
-      archive: jest.fn(),
+    const mockBabyOwnershipProvider = {
+      assertOwnership: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         GetEventUseCase,
         { provide: IEventRepository, useValue: mockEventRepoProvider },
-        { provide: IBabyRepository, useValue: mockBabyRepoProvider },
+        { provide: BabyOwnershipService, useValue: mockBabyOwnershipProvider },
       ],
     }).compile();
 
     useCase = module.get<GetEventUseCase>(GetEventUseCase);
     eventRepo = module.get(IEventRepository);
-    babyRepo = module.get(IBabyRepository);
+    babyOwnership = module.get(BabyOwnershipService);
   });
 
   it('should return event details successfully', async () => {
-    babyRepo.findById.mockResolvedValue(mockBaby);
+    babyOwnership.assertOwnership.mockResolvedValue(mockBaby);
     eventRepo.findById.mockResolvedValue(mockEvent);
 
     const result = await useCase.execute(mockBabyId, mockEventId, mockOwnerId);
 
-    expect(babyRepo.findById).toHaveBeenCalledWith(mockBabyId);
+    expect(babyOwnership.assertOwnership).toHaveBeenCalledWith(mockBabyId, mockOwnerId);
     expect(eventRepo.findById).toHaveBeenCalledWith(mockEventId);
     expect(result).toEqual({
       id: mockEventId,
@@ -97,7 +93,7 @@ describe('GetEventUseCase', () => {
   });
 
   it('should throw BabyNotFoundException when baby does not exist', async () => {
-    babyRepo.findById.mockResolvedValue(null);
+    babyOwnership.assertOwnership.mockRejectedValue(new BabyNotFoundException(mockBabyId));
 
     await expect(useCase.execute(mockBabyId, mockEventId, mockOwnerId)).rejects.toThrow(
       BabyNotFoundException,
@@ -106,10 +102,7 @@ describe('GetEventUseCase', () => {
   });
 
   it('should throw ForbiddenBabyAccessException when caller does not own baby', async () => {
-    babyRepo.findById.mockResolvedValue({
-      ...mockBaby,
-      ownerId: 'other-user',
-    });
+    babyOwnership.assertOwnership.mockRejectedValue(new ForbiddenBabyAccessException());
 
     await expect(useCase.execute(mockBabyId, mockEventId, mockOwnerId)).rejects.toThrow(
       ForbiddenBabyAccessException,
@@ -118,7 +111,7 @@ describe('GetEventUseCase', () => {
   });
 
   it('should throw EventNotFoundException when event does not exist', async () => {
-    babyRepo.findById.mockResolvedValue(mockBaby);
+    babyOwnership.assertOwnership.mockResolvedValue(mockBaby);
     eventRepo.findById.mockResolvedValue(null);
 
     await expect(useCase.execute(mockBabyId, mockEventId, mockOwnerId)).rejects.toThrow(
@@ -127,7 +120,7 @@ describe('GetEventUseCase', () => {
   });
 
   it('should throw EventNotFoundException when event babyId mismatches requested babyId', async () => {
-    babyRepo.findById.mockResolvedValue(mockBaby);
+    babyOwnership.assertOwnership.mockResolvedValue(mockBaby);
     eventRepo.findById.mockResolvedValue(
       new Event(
         mockEventId,
@@ -144,5 +137,28 @@ describe('GetEventUseCase', () => {
     await expect(useCase.execute(mockBabyId, mockEventId, mockOwnerId)).rejects.toThrow(
       EventNotFoundException,
     );
+  });
+
+  it('should return growth details when event is GROWTH', async () => {
+    babyOwnership.assertOwnership.mockResolvedValue(mockBaby);
+    eventRepo.findById.mockResolvedValue(
+      new Event(
+        mockEventId,
+        mockBabyId,
+        EventType.GROWTH,
+        new Date('2026-07-27T10:00:00.000Z'),
+        'Growth check',
+        mockOwnerId,
+        new Date('2026-07-27T10:00:05.000Z'),
+        new Date('2026-07-27T10:00:05.000Z'),
+        undefined,
+        undefined,
+        { weight: 6.5, height: 62.0 },
+      ),
+    );
+
+    const result = await useCase.execute(mockBabyId, mockEventId, mockOwnerId);
+
+    expect(result.growth).toEqual({ weight: 6.5, height: 62.0 });
   });
 });
