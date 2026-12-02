@@ -37,6 +37,11 @@ describe('GetDashboardUseCase', () => {
         occurredAt: '2026-07-30T10:30:00.000Z',
         status: DiaperStatus.BOTH,
       },
+      lastGrowth: {
+        occurredAt: '2026-07-28T08:00:00.000Z',
+        weight: 7.4,
+        height: 66.5,
+      },
     });
   });
 
@@ -51,6 +56,11 @@ describe('GetDashboardUseCase', () => {
       diaperChangeStatus: DashboardDiaperChangeStatus.NORMAL,
       peeCount: 6,
       poopCount: 3,
+      lastGrowth: {
+        occurredAt: '2026-07-28T08:00:00.000Z',
+        weight: 7.4,
+        height: 66.5,
+      },
     });
 
     expect(dashboardRepository.getDailySummary).toHaveBeenCalledWith(
@@ -58,6 +68,30 @@ describe('GetDashboardUseCase', () => {
       new Date('2026-07-29T17:00:00.000Z'),
       new Date('2026-07-30T17:00:00.000Z'),
     );
+  });
+
+  it('returns lastGrowth as null when the baby has no growth events', async () => {
+    dashboardRepository.getDailySummary.mockResolvedValueOnce({
+      feedCount: 0,
+      milkIntakeMl: 0,
+      breastfeedingLeftDurationMinutes: 0,
+      breastfeedingRightDurationMinutes: 0,
+      breastfeedingTotalDurationMinutes: 0,
+      diaperChangeCount: 0,
+      diaperChangeStatus: DashboardDiaperChangeStatus.WARNING,
+      peeCount: 0,
+      poopCount: 0,
+      lastFeeding: null,
+      lastDiaper: null,
+      lastGrowth: null,
+    });
+
+    await expect(
+      useCase.execute('baby-1', 'user-1', '2026-07-30', 'Asia/Ho_Chi_Minh'),
+    ).resolves.toMatchObject({
+      date: '2026-07-30',
+      lastGrowth: null,
+    });
   });
 
   it('rejects a dashboard request for a baby owned by someone else', async () => {
