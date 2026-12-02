@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { apiFetch } from '../../../lib/api';
 import Header from '../../../components/Header';
-import { Baby, ArrowLeft, Loader2, Save, Trash2 } from 'lucide-react';
+import { Baby, ArrowLeft, Loader2, Save, Syringe, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { Gender, BabyResponse } from '@baby-tracker/shared-types';
 
@@ -120,13 +120,25 @@ export default function EditBabyPage() {
       <Header />
 
       <main className="max-w-xl mx-auto px-4 py-10">
-        <Link
-          href="/babies"
-          className="inline-flex items-center space-x-1.5 text-sm font-medium text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 transition-colors mb-6"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          <span>Back to Babies List</span>
-        </Link>
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href="/babies"
+            className="inline-flex items-center space-x-1.5 text-sm font-medium text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 transition-colors"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Back to Babies List</span>
+          </Link>
+
+          {id && (
+            <Link
+              href={`/babies/${id}/vaccines`}
+              className="inline-flex items-center space-x-1.5 rounded-xl border border-pink-200 bg-pink-50 px-3 py-1.5 text-xs font-semibold text-pink-600 transition-colors hover:bg-pink-100 dark:border-pink-900/50 dark:bg-pink-950/30 dark:text-pink-400 dark:hover:bg-pink-950/50"
+            >
+              <Syringe className="h-3.5 w-3.5" />
+              <span>Vaccine Timeline</span>
+            </Link>
+          )}
+        </div>
 
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20">
