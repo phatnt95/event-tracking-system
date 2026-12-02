@@ -27,80 +27,108 @@ export class PrismaDashboardRepository implements IDashboardRepository {
       },
     };
 
-    const [feedCount, milkTotal, breastfeedingDurations, diaperCounts, lastFeeding, lastDiaper] =
-      await Promise.all([
-        this.prisma.feedEvent.aggregate({
-          where: {
-            event: eventDateRange,
+    const [
+      feedCount,
+      milkTotal,
+      breastfeedingDurations,
+      diaperCounts,
+      lastFeeding,
+      lastDiaper,
+      lastGrowth,
+    ] = await Promise.all([
+      this.prisma.feedEvent.aggregate({
+        where: {
+          event: eventDateRange,
+        },
+        _count: { _all: true },
+      }),
+      this.prisma.feedEvent.aggregate({
+        where: {
+          event: eventDateRange,
+          feedType: {
+            in: [FeedType.BREAST_MILK_BOTTLE, FeedType.FORMULA],
           },
-          _count: { _all: true },
-        }),
-        this.prisma.feedEvent.aggregate({
-          where: {
-            event: eventDateRange,
-            feedType: {
-              in: [FeedType.BREAST_MILK_BOTTLE, FeedType.FORMULA],
+        },
+        _sum: {
+          consumedVolume: true,
+        },
+      }),
+      this.prisma.feedEvent.aggregate({
+        where: {
+          event: eventDateRange,
+          feedType: FeedType.BREASTFEEDING,
+        },
+        _sum: {
+          leftDuration: true,
+          rightDuration: true,
+        },
+      }),
+      this.prisma.diaperEvent.groupBy({
+        by: ['status'],
+        where: {
+          event: eventDateRange,
+        },
+        _count: { _all: true },
+      }),
+      this.prisma.feedEvent.findFirst({
+        where: {
+          event: eventDateRange,
+        },
+        select: {
+          feedType: true,
+          consumedVolume: true,
+          event: {
+            select: {
+              occurredAt: true,
             },
           },
-          _sum: {
-            consumedVolume: true,
+        },
+        orderBy: {
+          event: {
+            occurredAt: 'desc',
           },
-        }),
-        this.prisma.feedEvent.aggregate({
-          where: {
-            event: eventDateRange,
-            feedType: FeedType.BREASTFEEDING,
-          },
-          _sum: {
-            leftDuration: true,
-            rightDuration: true,
-          },
-        }),
-        this.prisma.diaperEvent.groupBy({
-          by: ['status'],
-          where: {
-            event: eventDateRange,
-          },
-          _count: { _all: true },
-        }),
-        this.prisma.feedEvent.findFirst({
-          where: {
-            event: eventDateRange,
-          },
-          select: {
-            feedType: true,
-            consumedVolume: true,
-            event: {
-              select: {
-                occurredAt: true,
-              },
+        },
+      }),
+      this.prisma.diaperEvent.findFirst({
+        where: {
+          event: eventDateRange,
+        },
+        select: {
+          status: true,
+          event: {
+            select: {
+              occurredAt: true,
             },
           },
-          orderBy: {
-            event: {
-              occurredAt: 'desc',
+        },
+        orderBy: {
+          event: {
+            occurredAt: 'desc',
+          },
+        },
+      }),
+      this.prisma.growthEvent.findFirst({
+        where: {
+          event: {
+            babyId,
+          },
+        },
+        select: {
+          weight: true,
+          height: true,
+          event: {
+            select: {
+              occurredAt: true,
             },
           },
-        }),
-        this.prisma.diaperEvent.findFirst({
-          where: {
-            event: eventDateRange,
+        },
+        orderBy: {
+          event: {
+            occurredAt: 'desc',
           },
-          select: {
-            status: true,
-            event: {
-              select: {
-                occurredAt: true,
-              },
-            },
-          },
-          orderBy: {
-            event: {
-              occurredAt: 'desc',
-            },
-          },
-        }),
-      ]);
+        },
+      }),
+    ]);
 
     const countByStatus = new Map<string, number>(
       diaperCounts.map((count: DiaperCountGroup): [string, number] => [
@@ -139,6 +167,13 @@ export class PrismaDashboardRepository implements IDashboardRepository {
         ? {
             occurredAt: lastDiaper.event.occurredAt.toISOString(),
             status: lastDiaper.status as DiaperStatus,
+          }
+        : null,
+      lastGrowth: lastGrowth
+        ? {
+            occurredAt: lastGrowth.event.occurredAt.toISOString(),
+            weight: lastGrowth.weight,
+            height: lastGrowth.height,
           }
         : null,
     };

@@ -2,6 +2,7 @@ import {
   DashboardDiaperChangeStatus,
   DashboardLastDiaper,
   DashboardLastFeeding,
+  DashboardLastGrowth,
 } from '@baby-tracker/shared-types';
 
 export function getDiaperChangeStatus(count: number): DashboardDiaperChangeStatus {
@@ -22,6 +23,7 @@ export interface DashboardSummary {
   poopCount: number;
   lastFeeding: DashboardLastFeeding | null;
   lastDiaper: DashboardLastDiaper | null;
+  lastGrowth: DashboardLastGrowth | null;
 }
 
 export interface IDashboardRepository {

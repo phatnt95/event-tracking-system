@@ -64,12 +64,12 @@ export default function Header() {
             <h1 className="text-xl font-bold tracking-tight text-neutral-800 dark:text-white">
               Baby Tracker
             </h1>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">Interactive Dashboard</p>
+            {/* <p className="text-xs text-neutral-500 dark:text-neutral-400">Interactive Dashboard</p> */}
           </div>
         </Link>
 
         <div className="flex items-center space-x-2 md:space-x-4">
-          <Link
+          {/* <Link
             href="/"
             className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-sm font-medium transition-colors ${
               isActive('/')
@@ -79,7 +79,7 @@ export default function Header() {
           >
             <HomeIcon className="h-4 w-4" />
             <span className="hidden sm:inline">Dashboard</span>
-          </Link>
+          </Link> */}
 
           <Link
             href="/babies"

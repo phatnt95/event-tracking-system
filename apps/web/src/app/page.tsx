@@ -24,6 +24,7 @@ import {
   Gender,
   TimelineEventResponse,
 } from '@baby-tracker/shared-types';
+import CurrentStatsCard from '../components/CurrentStatsCard';
 import Header from '../components/Header';
 import QuickLogActions from '../components/QuickLogActions';
 import { apiFetch, getErrorMessage } from '../lib/api';
@@ -258,6 +259,13 @@ export default function Home() {
                 </div>
               )}
             </section>
+
+            <CurrentStatsCard
+              hasSelectedBaby={Boolean(selectedBaby)}
+              lastGrowth={dashboard?.lastGrowth ?? null}
+              isLoading={isLoadingDashboard}
+              error={dashboardError}
+            />
 
             <section className="space-y-4 rounded-3xl border border-[var(--border)] bg-[var(--card-bg)] p-6 shadow-sm">
               <h2 className="text-sm font-semibold uppercase tracking-wider text-neutral-500">

@@ -170,6 +170,12 @@ export interface DashboardLastDiaper {
   status: DiaperStatus;
 }
 
+export interface DashboardLastGrowth {
+  occurredAt: string;
+  weight: number;
+  height: number | null;
+}
+
 export enum DashboardDiaperChangeStatus {
   WARNING = 'WARNING',
   NORMAL = 'NORMAL',
@@ -189,6 +195,7 @@ export interface DashboardResponse {
   poopCount: number;
   lastFeeding: DashboardLastFeeding | null;
   lastDiaper: DashboardLastDiaper | null;
+  lastGrowth: DashboardLastGrowth | null;
 }
 
 export interface AuthResponse {
