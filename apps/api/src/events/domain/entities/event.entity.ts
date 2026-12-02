@@ -31,6 +31,10 @@ export interface EventGrowthDetails {
   height: number | null;
 }
 
+export interface EventSleepDetails {
+  endTime: Date;
+}
+
 export class Event {
   constructor(
     public readonly id: string,
@@ -44,5 +48,6 @@ export class Event {
     public readonly feed?: EventFeedDetails,
     public readonly diaper?: EventDiaperDetails,
     public readonly growth?: EventGrowthDetails,
+    public readonly sleep?: EventSleepDetails,
   ) {}
 }

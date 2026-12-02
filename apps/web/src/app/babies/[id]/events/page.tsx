@@ -8,6 +8,7 @@ import FeedFormModal from '../../../../components/FeedFormModal';
 import DiaperFormModal from '../../../../components/DiaperFormModal';
 import QuickLogActions from '../../../../components/QuickLogActions';
 import { apiFetch, getErrorMessage } from '../../../../lib/api';
+import { formatSleepDuration } from '../../../../lib/format-duration';
 import {
   EventTimelineResponse,
   EventType,
@@ -62,6 +63,7 @@ function BabyEventsContent() {
   const [editingEvent, setEditingEvent] = useState<TimelineEventResponse | null>(null);
   const [newType, setNewType] = useState<EventType>(EventType.FEED);
   const [newOccurredAt, setNewOccurredAt] = useState('');
+  const [newEndTime, setNewEndTime] = useState('');
   const [newNote, setNewNote] = useState('');
   const [newWeight, setNewWeight] = useState('');
   const [newHeight, setNewHeight] = useState('');
@@ -144,6 +146,7 @@ function BabyEventsContent() {
     }
     if (type) setNewType(type);
     setNewOccurredAt(getNowLocal());
+    setNewEndTime('');
     setNewNote('');
     setShowLogModal(true);
   }, []);
@@ -197,6 +200,7 @@ function BabyEventsContent() {
     setEditingEvent(event);
     setNewType(event.type);
     setNewOccurredAt(toLocalDateTimeInput(event.occurredAt));
+    setNewEndTime(event.sleep?.endTime ? toLocalDateTimeInput(event.sleep.endTime) : '');
     setNewNote(event.note || '');
     setNewWeight(
       event.growth?.weight !== null && event.growth?.weight !== undefined
@@ -248,6 +252,17 @@ function BabyEventsContent() {
       }
     }
 
+    if (newType === EventType.SLEEP) {
+      if (!newEndTime.trim()) {
+        alert('Please enter a wake up time.');
+        return;
+      }
+      if (new Date(newEndTime).getTime() <= new Date(newOccurredAt).getTime()) {
+        alert('Wake up time must be after sleep start time.');
+        return;
+      }
+    }
+
     setSubmitting(true);
     try {
       if (editingEvent) {
@@ -260,6 +275,11 @@ function BabyEventsContent() {
               ? {
                   weight: parsedWeight,
                   height: parsedHeight,
+                }
+              : {}),
+            ...(newType === EventType.SLEEP
+              ? {
+                  endTime: new Date(newEndTime).toISOString(),
                 }
               : {}),
           }),
@@ -275,6 +295,11 @@ function BabyEventsContent() {
               ? {
                   ...(parsedWeight !== null ? { weight: parsedWeight } : {}),
                   ...(parsedHeight !== null ? { height: parsedHeight } : {}),
+                }
+              : {}),
+            ...(newType === EventType.SLEEP
+              ? {
+                  endTime: new Date(newEndTime).toISOString(),
                 }
               : {}),
           }),
@@ -642,6 +667,32 @@ function BabyEventsContent() {
                           </dl>
                         )}
 
+                      {event.sleep &&
+                        (() => {
+                          const duration = formatSleepDuration(
+                            event.occurredAt,
+                            event.sleep.endTime,
+                          );
+                          if (!duration) return null;
+                          return (
+                            <dl className="mt-3 grid grid-cols-1 gap-x-4 gap-y-1 border-t border-[var(--border)] pt-2 text-xs text-neutral-600 dark:text-neutral-300 sm:grid-cols-2">
+                              <div>
+                                <dt className="inline text-neutral-400">Wake up: </dt>
+                                <dd className="inline font-medium">
+                                  {new Date(event.sleep.endTime).toLocaleString([], {
+                                    dateStyle: 'short',
+                                    timeStyle: 'short',
+                                  })}
+                                </dd>
+                              </div>
+                              <div>
+                                <dt className="inline text-neutral-400">Duration: </dt>
+                                <dd className="inline font-medium">{duration}</dd>
+                              </div>
+                            </dl>
+                          );
+                        })()}
+
                       {event.note && (
                         <p className="text-xs text-neutral-700 dark:text-neutral-300 mt-2.5 pt-2 border-t border-[var(--border)]">
                           {event.note}
@@ -743,7 +794,7 @@ function BabyEventsContent() {
 
               <div>
                 <label className="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-1">
-                  Occurred At
+                  {newType === EventType.SLEEP ? 'Sleep Start (Occurred At)' : 'Occurred At'}
                 </label>
                 <input
                   type="datetime-local"
@@ -753,6 +804,21 @@ function BabyEventsContent() {
                   className="w-full px-3 py-2 border border-[var(--border)] rounded-xl bg-transparent text-neutral-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] text-sm"
                 />
               </div>
+
+              {newType === EventType.SLEEP && (
+                <div>
+                  <label className="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-1">
+                    Wake Up (End Time) <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="datetime-local"
+                    required
+                    value={newEndTime}
+                    onChange={(e) => setNewEndTime(e.target.value)}
+                    className="w-full px-3 py-2 border border-[var(--border)] rounded-xl bg-transparent text-neutral-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] text-sm"
+                  />
+                </div>
+              )}
 
               <div>
                 <label className="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-1">

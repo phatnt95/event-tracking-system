@@ -50,10 +50,33 @@ export class UpdateEventUseCase {
       };
     }
 
+    const hasEndTimeField = dto.endTime !== undefined;
+    let sleepPayload: { endTime: Date } | undefined;
+
+    if (existing.type !== EventType.SLEEP) {
+      if (hasEndTimeField && dto.endTime !== null) {
+        throw new BadRequestException('endTime is only supported for SLEEP events');
+      }
+    } else if (dto.occurredAt !== undefined || hasEndTimeField) {
+      const nextOccurredAt = dto.occurredAt ? new Date(dto.occurredAt) : existing.occurredAt;
+      const nextEndTime = dto.endTime ? new Date(dto.endTime) : (existing.sleep?.endTime ?? null);
+
+      if (nextEndTime === null) {
+        throw new BadRequestException('endTime is required for SLEEP events');
+      }
+      if (nextEndTime.getTime() <= nextOccurredAt.getTime()) {
+        throw new BadRequestException('endTime must be after occurredAt');
+      }
+      if (hasEndTimeField) {
+        sleepPayload = { endTime: nextEndTime };
+      }
+    }
+
     const event = await this.eventRepo.update(eventId, {
       occurredAt: dto.occurredAt ? new Date(dto.occurredAt) : undefined,
       note: dto.note,
       ...(growthPayload ? { growth: growthPayload } : {}),
+      ...(sleepPayload ? { sleep: sleepPayload } : {}),
     });
 
     return this.toResponse(event);
@@ -70,6 +93,7 @@ export class UpdateEventUseCase {
       createdAt: event.createdAt.toISOString(),
       updatedAt: event.updatedAt.toISOString(),
       ...(event.growth ? { growth: event.growth } : {}),
+      ...(event.sleep ? { sleep: { endTime: event.sleep.endTime.toISOString() } } : {}),
     };
   }
 }

@@ -47,4 +47,13 @@ export class CreateEventDto {
   @IsPositive()
   @IsOptional()
   height?: number;
+
+  @ApiProperty({
+    example: '2026-07-27T09:30:00.000Z',
+    description: 'When the sleep ended (ISO 8601, only for SLEEP events)',
+    required: false,
+  })
+  @IsDateString({}, { message: 'endTime must be a valid ISO date string' })
+  @IsOptional()
+  endTime?: string;
 }

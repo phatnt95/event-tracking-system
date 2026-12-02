@@ -292,4 +292,160 @@ describe('UpdateEventUseCase', () => {
     ).rejects.toThrow(BadRequestException);
     expect(eventRepo.update).not.toHaveBeenCalled();
   });
+
+  it('should update SLEEP event endTime', async () => {
+    babyOwnership.assertOwnership.mockResolvedValue(mockBaby);
+    const existingSleep = new Event(
+      mockEventId,
+      mockBabyId,
+      EventType.SLEEP,
+      new Date('2026-12-02T01:00:00.000Z'),
+      'Nap',
+      mockOwnerId,
+      new Date('2026-12-02T02:35:00.000Z'),
+      new Date('2026-12-02T02:35:00.000Z'),
+      undefined,
+      undefined,
+      undefined,
+      { endTime: new Date('2026-12-02T02:30:00.000Z') },
+    );
+    const updatedSleep = new Event(
+      mockEventId,
+      mockBabyId,
+      EventType.SLEEP,
+      new Date('2026-12-02T01:00:00.000Z'),
+      'Nap',
+      mockOwnerId,
+      new Date('2026-12-02T02:35:00.000Z'),
+      new Date('2026-12-02T03:20:00.000Z'),
+      undefined,
+      undefined,
+      undefined,
+      { endTime: new Date('2026-12-02T03:15:00.000Z') },
+    );
+    eventRepo.findById.mockResolvedValue(existingSleep);
+    eventRepo.update.mockResolvedValue(updatedSleep);
+
+    const result = await useCase.execute(mockBabyId, mockEventId, mockOwnerId, {
+      endTime: '2026-12-02T03:15:00.000Z',
+    });
+
+    expect(eventRepo.update).toHaveBeenCalledWith(mockEventId, {
+      occurredAt: undefined,
+      note: undefined,
+      sleep: { endTime: new Date('2026-12-02T03:15:00.000Z') },
+    });
+    expect(result.sleep).toEqual({ endTime: '2026-12-02T03:15:00.000Z' });
+  });
+
+  it('should update SLEEP event occurredAt while keeping existing endTime', async () => {
+    babyOwnership.assertOwnership.mockResolvedValue(mockBaby);
+    const existingSleep = new Event(
+      mockEventId,
+      mockBabyId,
+      EventType.SLEEP,
+      new Date('2026-12-02T01:00:00.000Z'),
+      'Nap',
+      mockOwnerId,
+      new Date('2026-12-02T02:35:00.000Z'),
+      new Date('2026-12-02T02:35:00.000Z'),
+      undefined,
+      undefined,
+      undefined,
+      { endTime: new Date('2026-12-02T02:30:00.000Z') },
+    );
+    const updatedSleep = new Event(
+      mockEventId,
+      mockBabyId,
+      EventType.SLEEP,
+      new Date('2026-12-02T01:15:00.000Z'),
+      'Nap',
+      mockOwnerId,
+      new Date('2026-12-02T02:35:00.000Z'),
+      new Date('2026-12-02T02:40:00.000Z'),
+      undefined,
+      undefined,
+      undefined,
+      { endTime: new Date('2026-12-02T02:30:00.000Z') },
+    );
+    eventRepo.findById.mockResolvedValue(existingSleep);
+    eventRepo.update.mockResolvedValue(updatedSleep);
+
+    const result = await useCase.execute(mockBabyId, mockEventId, mockOwnerId, {
+      occurredAt: '2026-12-02T01:15:00.000Z',
+    });
+
+    expect(eventRepo.update).toHaveBeenCalledWith(mockEventId, {
+      occurredAt: new Date('2026-12-02T01:15:00.000Z'),
+      note: undefined,
+    });
+    expect(result.occurredAt).toBe('2026-12-02T01:15:00.000Z');
+    expect(result.sleep).toEqual({ endTime: '2026-12-02T02:30:00.000Z' });
+  });
+
+  it('should throw BadRequestException when updating SLEEP event makes endTime <= occurredAt', async () => {
+    babyOwnership.assertOwnership.mockResolvedValue(mockBaby);
+    const existingSleep = new Event(
+      mockEventId,
+      mockBabyId,
+      EventType.SLEEP,
+      new Date('2026-12-02T01:00:00.000Z'),
+      'Nap',
+      mockOwnerId,
+      new Date('2026-12-02T02:35:00.000Z'),
+      new Date('2026-12-02T02:35:00.000Z'),
+      undefined,
+      undefined,
+      undefined,
+      { endTime: new Date('2026-12-02T02:30:00.000Z') },
+    );
+    eventRepo.findById.mockResolvedValue(existingSleep);
+
+    await expect(
+      useCase.execute(mockBabyId, mockEventId, mockOwnerId, {
+        endTime: '2026-12-02T01:00:00.000Z',
+      }),
+    ).rejects.toThrow(new BadRequestException('endTime must be after occurredAt'));
+
+    await expect(
+      useCase.execute(mockBabyId, mockEventId, mockOwnerId, {
+        occurredAt: '2026-12-02T03:00:00.000Z',
+      }),
+    ).rejects.toThrow(new BadRequestException('endTime must be after occurredAt'));
+    expect(eventRepo.update).not.toHaveBeenCalled();
+  });
+
+  it('should throw BadRequestException when updating legacy SLEEP event without sleep row and without endTime', async () => {
+    babyOwnership.assertOwnership.mockResolvedValue(mockBaby);
+    const legacySleep = new Event(
+      mockEventId,
+      mockBabyId,
+      EventType.SLEEP,
+      new Date('2026-12-02T01:00:00.000Z'),
+      'Legacy nap',
+      mockOwnerId,
+      new Date('2026-12-02T01:00:00.000Z'),
+      new Date('2026-12-02T01:00:00.000Z'),
+    );
+    eventRepo.findById.mockResolvedValue(legacySleep);
+
+    await expect(
+      useCase.execute(mockBabyId, mockEventId, mockOwnerId, {
+        occurredAt: '2026-12-02T01:15:00.000Z',
+      }),
+    ).rejects.toThrow(new BadRequestException('endTime is required for SLEEP events'));
+    expect(eventRepo.update).not.toHaveBeenCalled();
+  });
+
+  it('should throw BadRequestException when updating non-SLEEP event with endTime', async () => {
+    babyOwnership.assertOwnership.mockResolvedValue(mockBaby);
+    eventRepo.findById.mockResolvedValue(mockExistingEvent);
+
+    await expect(
+      useCase.execute(mockBabyId, mockEventId, mockOwnerId, {
+        endTime: '2026-12-02T02:30:00.000Z',
+      }),
+    ).rejects.toThrow(new BadRequestException('endTime is only supported for SLEEP events'));
+    expect(eventRepo.update).not.toHaveBeenCalled();
+  });
 });

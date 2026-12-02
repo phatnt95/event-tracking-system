@@ -92,6 +92,10 @@ export interface TimelineGrowthDetails {
   height: number | null;
 }
 
+export interface TimelineSleepDetails {
+  endTime: string;
+}
+
 export interface EventResponse {
   id: string;
   babyId: string;
@@ -102,6 +106,7 @@ export interface EventResponse {
   createdAt: string;
   updatedAt: string;
   growth?: TimelineGrowthDetails;
+  sleep?: TimelineSleepDetails;
 }
 
 export interface TimelineFeedDetails {

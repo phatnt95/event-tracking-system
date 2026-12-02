@@ -115,6 +115,7 @@ model Event {
   feedEvent   FeedEvent?
   diaperEvent DiaperEvent?
   growthEvent GrowthEvent?
+  sleepEvent  SleepEvent?
   auditLogs   EventAuditLog[]
   attachments EventAttachment[]
   createdAt   DateTime          @default(now())
@@ -161,6 +162,15 @@ model GrowthEvent {
   event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
   weight    Float    @map("weightKg")
   height    Float?   @map("heightCm")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model SleepEvent {
+  id        String   @id @default(uuid())
+  eventId   String   @unique
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  endTime   DateTime
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }

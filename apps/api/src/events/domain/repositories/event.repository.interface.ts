@@ -20,6 +20,10 @@ export interface GrowthEventInput {
   height?: number | null;
 }
 
+export interface SleepEventInput {
+  endTime: Date;
+}
+
 export interface IEventRepository {
   create(event: {
     babyId: string;
@@ -28,6 +32,7 @@ export interface IEventRepository {
     note: string;
     createdBy: string;
     growth?: GrowthEventInput;
+    sleep?: SleepEventInput;
   }): Promise<Event>;
 
   update(
@@ -36,6 +41,7 @@ export interface IEventRepository {
       occurredAt?: Date;
       note?: string;
       growth?: GrowthEventInput;
+      sleep?: SleepEventInput;
     },
   ): Promise<Event>;
 

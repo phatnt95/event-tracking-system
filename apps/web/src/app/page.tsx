@@ -27,6 +27,7 @@ import {
 import Header from '../components/Header';
 import QuickLogActions from '../components/QuickLogActions';
 import { apiFetch, getErrorMessage } from '../lib/api';
+import { formatSleepDuration } from '../lib/format-duration';
 
 function formatAge(birthday: string): string {
   const birthDate = new Date(birthday);
@@ -480,6 +481,32 @@ export default function Home() {
                               )}
                             </dl>
                           )}
+
+                          {event.sleep &&
+                            (() => {
+                              const duration = formatSleepDuration(
+                                event.occurredAt,
+                                event.sleep.endTime,
+                              );
+                              if (!duration) return null;
+                              return (
+                                <dl className="mt-3 grid grid-cols-1 gap-x-4 gap-y-1 border-t border-[var(--border)] pt-2 text-xs text-neutral-600 dark:text-neutral-300 sm:grid-cols-2">
+                                  <div>
+                                    <dt className="inline text-neutral-400">Wake up: </dt>
+                                    <dd className="inline font-medium">
+                                      {new Date(event.sleep.endTime).toLocaleString([], {
+                                        dateStyle: 'short',
+                                        timeStyle: 'short',
+                                      })}
+                                    </dd>
+                                  </div>
+                                  <div>
+                                    <dt className="inline text-neutral-400">Duration: </dt>
+                                    <dd className="inline font-medium">{duration}</dd>
+                                  </div>
+                                </dl>
+                              );
+                            })()}
 
                           {event.note && (
                             <p className="mt-2.5 border-t border-[var(--border)] pt-2 text-xs text-neutral-700 dark:text-neutral-300">
