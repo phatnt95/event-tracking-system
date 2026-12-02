@@ -413,13 +413,22 @@ function BabyEventsContent() {
             </div>
           </div>
 
-          <button
-            onClick={() => handleOpenModal()}
-            className="inline-flex items-center justify-center space-x-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white px-4 py-2.5 rounded-2xl font-medium shadow-md shadow-orange-500/20 transition-all transform hover:-translate-y-0.5"
-          >
-            <Plus className="h-5 w-5" />
-            <span>Log Event</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              href={`/babies/${babyId}/vaccines`}
+              className="inline-flex items-center justify-center space-x-2 rounded-2xl border border-pink-200 bg-pink-50 px-4 py-2.5 text-sm font-medium text-pink-600 transition-colors hover:bg-pink-100 dark:border-pink-900/50 dark:bg-pink-950/30 dark:text-pink-400 dark:hover:bg-pink-950/50"
+            >
+              <Syringe className="h-4 w-4" />
+              <span>Vaccine Timeline</span>
+            </Link>
+            {/* <button
+              onClick={() => handleOpenModal()}
+              className="inline-flex items-center justify-center space-x-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white px-4 py-2.5 rounded-2xl font-medium shadow-md shadow-orange-500/20 transition-all transform hover:-translate-y-0.5"
+            >
+              <Plus className="h-5 w-5" />
+              <span>Log Event</span>
+            </button> */}
+          </div>
         </div>
 
         {error && (

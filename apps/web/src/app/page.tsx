@@ -382,9 +382,20 @@ export default function Home() {
             </section>
 
             <section className="rounded-3xl border border-[var(--border)] bg-[var(--card-bg)] p-6 shadow-sm">
-              <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-neutral-500">
-                Log activity
-              </h2>
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <h2 className="text-sm font-semibold uppercase tracking-wider text-neutral-500">
+                  Log activity
+                </h2>
+                {selectedBaby && (
+                  <Link
+                    href={`/babies/${selectedBaby.id}/vaccines`}
+                    className="inline-flex items-center space-x-1.5 rounded-xl border border-pink-200 bg-pink-50 px-3 py-1.5 text-xs font-semibold text-pink-600 transition-colors hover:bg-pink-100 dark:border-pink-900/50 dark:bg-pink-950/30 dark:text-pink-400 dark:hover:bg-pink-950/50"
+                  >
+                    <Syringe className="h-3.5 w-3.5" />
+                    <span>Vaccine Timeline</span>
+                  </Link>
+                )}
+              </div>
               {selectedBabyId ? (
                 <QuickLogActions
                   hrefForType={(type) => `/babies/${selectedBabyId}/events?type=${type}`}
