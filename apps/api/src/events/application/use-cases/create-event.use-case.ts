@@ -33,6 +33,23 @@ export class CreateEventUseCase {
       throw new BadRequestException('weight and height are only supported for GROWTH events');
     }
 
+    const hasEndTime = dto.endTime !== undefined && dto.endTime !== null;
+    let sleepPayload: { endTime: Date } | undefined;
+
+    if (dto.type === EventType.SLEEP) {
+      if (!dto.endTime) {
+        throw new BadRequestException('endTime is required for SLEEP events');
+      }
+      const occurredAtDate = new Date(dto.occurredAt);
+      const endTimeDate = new Date(dto.endTime);
+      if (endTimeDate.getTime() <= occurredAtDate.getTime()) {
+        throw new BadRequestException('endTime must be after occurredAt');
+      }
+      sleepPayload = { endTime: endTimeDate };
+    } else if (hasEndTime) {
+      throw new BadRequestException('endTime is only supported for SLEEP events');
+    }
+
     const event = await this.eventRepo.create({
       babyId,
       type: dto.type,
@@ -40,6 +57,7 @@ export class CreateEventUseCase {
       note: dto.note ?? '',
       createdBy: ownerId,
       ...(growthPayload ? { growth: growthPayload } : {}),
+      ...(sleepPayload ? { sleep: sleepPayload } : {}),
     });
 
     return this.toResponse(event);
@@ -56,6 +74,7 @@ export class CreateEventUseCase {
       createdAt: event.createdAt.toISOString(),
       updatedAt: event.updatedAt.toISOString(),
       ...(event.growth ? { growth: event.growth } : {}),
+      ...(event.sleep ? { sleep: { endTime: event.sleep.endTime.toISOString() } } : {}),
     };
   }
 }

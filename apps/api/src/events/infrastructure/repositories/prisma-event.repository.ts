@@ -4,6 +4,7 @@ import {
   GrowthEventInput,
   IEventRepository,
   ListEventsFilter,
+  SleepEventInput,
 } from '../../domain/repositories/event.repository.interface';
 import { Event as EventEntity } from '../../domain/entities/event.entity';
 import { PrismaService } from '../../../prisma/prisma.service';
@@ -45,6 +46,9 @@ type PrismaEventRecord = {
   growthEvent?: {
     weight: number;
     height: number | null;
+  } | null;
+  sleepEvent?: {
+    endTime: Date;
   } | null;
 };
 
@@ -89,6 +93,11 @@ export class PrismaEventRepository implements IEventRepository {
             height: db.growthEvent.height,
           }
         : undefined,
+      db.sleepEvent
+        ? {
+            endTime: db.sleepEvent.endTime,
+          }
+        : undefined,
     );
   }
 
@@ -99,6 +108,7 @@ export class PrismaEventRepository implements IEventRepository {
     note: string;
     createdBy: string;
     growth?: GrowthEventInput;
+    sleep?: SleepEventInput;
   }): Promise<EventEntity> {
     const db = await this.prisma.event.create({
       data: {
@@ -117,8 +127,17 @@ export class PrismaEventRepository implements IEventRepository {
               },
             }
           : {}),
+        ...(event.sleep
+          ? {
+              sleepEvent: {
+                create: {
+                  endTime: event.sleep.endTime,
+                },
+              },
+            }
+          : {}),
       },
-      include: { feedEvent: true, diaperEvent: true, growthEvent: true },
+      include: { feedEvent: true, diaperEvent: true, growthEvent: true, sleepEvent: true },
     });
     return this.mapToEntity(db);
   }
@@ -129,6 +148,7 @@ export class PrismaEventRepository implements IEventRepository {
       occurredAt?: Date;
       note?: string;
       growth?: GrowthEventInput;
+      sleep?: SleepEventInput;
     },
   ): Promise<EventEntity> {
     const db = await this.prisma.event.update({
@@ -152,8 +172,22 @@ export class PrismaEventRepository implements IEventRepository {
               },
             }
           : {}),
+        ...(event.sleep
+          ? {
+              sleepEvent: {
+                upsert: {
+                  create: {
+                    endTime: event.sleep.endTime,
+                  },
+                  update: {
+                    endTime: event.sleep.endTime,
+                  },
+                },
+              },
+            }
+          : {}),
       },
-      include: { feedEvent: true, diaperEvent: true, growthEvent: true },
+      include: { feedEvent: true, diaperEvent: true, growthEvent: true, sleepEvent: true },
     });
     return this.mapToEntity(db);
   }
@@ -161,7 +195,7 @@ export class PrismaEventRepository implements IEventRepository {
   async findById(id: string): Promise<EventEntity | null> {
     const db = await this.prisma.event.findUnique({
       where: { id },
-      include: { feedEvent: true, diaperEvent: true, growthEvent: true },
+      include: { feedEvent: true, diaperEvent: true, growthEvent: true, sleepEvent: true },
     });
     if (!db) return null;
     return this.mapToEntity(db);
@@ -184,7 +218,7 @@ export class PrismaEventRepository implements IEventRepository {
           : {}),
       },
       orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }],
-      include: { feedEvent: true, diaperEvent: true, growthEvent: true },
+      include: { feedEvent: true, diaperEvent: true, growthEvent: true, sleepEvent: true },
       ...(filter.cursor ? { cursor: { id: filter.cursor }, skip: 1 } : {}),
       take: pageSize + 1,
     });

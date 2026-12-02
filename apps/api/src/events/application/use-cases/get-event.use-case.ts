@@ -35,6 +35,7 @@ export class GetEventUseCase {
       createdAt: event.createdAt.toISOString(),
       updatedAt: event.updatedAt.toISOString(),
       ...(event.growth ? { growth: event.growth } : {}),
+      ...(event.sleep ? { sleep: { endTime: event.sleep.endTime.toISOString() } } : {}),
     };
   }
 }

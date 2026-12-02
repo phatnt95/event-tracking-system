@@ -48,6 +48,7 @@ export class ListEventsUseCase {
       feed: event.feed,
       diaper: event.diaper,
       growth: event.growth,
+      sleep: event.sleep ? { endTime: event.sleep.endTime.toISOString() } : undefined,
     };
   }
 }

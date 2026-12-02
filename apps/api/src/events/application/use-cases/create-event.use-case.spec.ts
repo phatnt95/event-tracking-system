@@ -228,4 +228,95 @@ describe('CreateEventUseCase', () => {
     ).rejects.toThrow(BadRequestException);
     expect(eventRepo.create).not.toHaveBeenCalled();
   });
+
+  it('should create SLEEP event with endTime', async () => {
+    babyOwnership.assertOwnership.mockResolvedValue(mockBaby);
+    const sleepEvent = new Event(
+      'event-sleep-1',
+      mockBabyId,
+      EventType.SLEEP,
+      new Date('2026-12-02T01:00:00.000Z'),
+      'Morning nap',
+      mockOwnerId,
+      new Date('2026-12-02T02:35:00.000Z'),
+      new Date('2026-12-02T02:35:00.000Z'),
+      undefined,
+      undefined,
+      undefined,
+      { endTime: new Date('2026-12-02T02:30:00.000Z') },
+    );
+    eventRepo.create.mockResolvedValue(sleepEvent);
+
+    const result = await useCase.execute(mockBabyId, mockOwnerId, {
+      type: EventType.SLEEP,
+      occurredAt: '2026-12-02T01:00:00.000Z',
+      endTime: '2026-12-02T02:30:00.000Z',
+      note: 'Morning nap',
+    });
+
+    expect(eventRepo.create).toHaveBeenCalledWith({
+      babyId: mockBabyId,
+      type: EventType.SLEEP,
+      occurredAt: new Date('2026-12-02T01:00:00.000Z'),
+      note: 'Morning nap',
+      createdBy: mockOwnerId,
+      sleep: { endTime: new Date('2026-12-02T02:30:00.000Z') },
+    });
+    expect(result.sleep).toEqual({ endTime: '2026-12-02T02:30:00.000Z' });
+  });
+
+  it('should throw BadRequestException when SLEEP event is missing endTime', async () => {
+    babyOwnership.assertOwnership.mockResolvedValue(mockBaby);
+
+    await expect(
+      useCase.execute(mockBabyId, mockOwnerId, {
+        type: EventType.SLEEP,
+        occurredAt: '2026-12-02T01:00:00.000Z',
+      }),
+    ).rejects.toThrow(new BadRequestException('endTime is required for SLEEP events'));
+    expect(eventRepo.create).not.toHaveBeenCalled();
+  });
+
+  it('should throw BadRequestException when SLEEP event has endTime <= occurredAt', async () => {
+    babyOwnership.assertOwnership.mockResolvedValue(mockBaby);
+
+    await expect(
+      useCase.execute(mockBabyId, mockOwnerId, {
+        type: EventType.SLEEP,
+        occurredAt: '2026-12-02T02:00:00.000Z',
+        endTime: '2026-12-02T02:00:00.000Z',
+      }),
+    ).rejects.toThrow(new BadRequestException('endTime must be after occurredAt'));
+
+    await expect(
+      useCase.execute(mockBabyId, mockOwnerId, {
+        type: EventType.SLEEP,
+        occurredAt: '2026-12-02T02:00:00.000Z',
+        endTime: '2026-12-02T01:30:00.000Z',
+      }),
+    ).rejects.toThrow(new BadRequestException('endTime must be after occurredAt'));
+    expect(eventRepo.create).not.toHaveBeenCalled();
+  });
+
+  it('should throw BadRequestException when endTime is provided for non-SLEEP event', async () => {
+    babyOwnership.assertOwnership.mockResolvedValue(mockBaby);
+
+    await expect(
+      useCase.execute(mockBabyId, mockOwnerId, {
+        type: EventType.MEDICINE,
+        occurredAt: '2026-12-02T01:00:00.000Z',
+        endTime: '2026-12-02T02:00:00.000Z',
+      }),
+    ).rejects.toThrow(new BadRequestException('endTime is only supported for SLEEP events'));
+
+    await expect(
+      useCase.execute(mockBabyId, mockOwnerId, {
+        type: EventType.GROWTH,
+        occurredAt: '2026-12-02T01:00:00.000Z',
+        weight: 6.5,
+        endTime: '2026-12-02T02:00:00.000Z',
+      }),
+    ).rejects.toThrow(new BadRequestException('endTime is only supported for SLEEP events'));
+    expect(eventRepo.create).not.toHaveBeenCalled();
+  });
 });
