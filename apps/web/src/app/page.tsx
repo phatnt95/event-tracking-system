@@ -122,11 +122,16 @@ export default function Home() {
     try {
       const result = await apiFetch<BabyResponse[]>('/babies');
       setBabies(result);
-      setSelectedBabyId((currentId) =>
-        currentId && result.some((baby) => baby.id === currentId)
-          ? currentId
-          : (result[0]?.id ?? null),
-      );
+      setSelectedBabyId((currentId) => {
+        if (currentId && result.some((baby) => baby.id === currentId)) {
+          return currentId;
+        }
+        const storedId = localStorage.getItem('activeBabyId');
+        if (storedId && result.some((baby) => baby.id === storedId)) {
+          return storedId;
+        }
+        return result[0]?.id ?? null;
+      });
     } catch (error: unknown) {
       setError(getErrorMessage(error, 'Failed to load baby profiles.'));
     } finally {
@@ -199,6 +204,8 @@ export default function Home() {
 
   useEffect(() => {
     if (selectedBabyId) {
+      localStorage.setItem('activeBabyId', selectedBabyId);
+      window.dispatchEvent(new Event('baby-tracker:active-baby-changed'));
       void loadEvents(selectedBabyId);
       void loadDashboard(selectedBabyId);
     } else {
@@ -211,7 +218,7 @@ export default function Home() {
   }, [loadDashboard, loadEvents, selectedBabyId]);
 
   return (
-    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] pb-12 transition-colors duration-200 font-sans">
+    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] pb-28 md:pb-12 transition-colors duration-200 font-sans">
       <Header />
 
       <main className="max-w-5xl mx-auto px-4 pt-8 md:px-8">
@@ -339,7 +346,7 @@ export default function Home() {
               }}
             />
 
-            <section className="rounded-3xl border border-[var(--border)] bg-[var(--card-bg)] p-6 shadow-sm">
+            <section className="hidden md:block rounded-3xl border border-[var(--border)] bg-[var(--card-bg)] p-6 shadow-sm">
               <div className="mb-4 flex items-center justify-between gap-3">
                 <h2 className="text-sm font-semibold uppercase tracking-wider text-neutral-500">
                   Log activity

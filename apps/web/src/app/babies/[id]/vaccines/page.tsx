@@ -189,7 +189,7 @@ export default function BabyVaccinesPage() {
   const progressPercent = Math.round((completedCount / VACCINE_SCHEDULE_ITEMS.length) * 100);
 
   return (
-    <div className="min-h-screen bg-[var(--background)] pb-16 font-sans text-[var(--foreground)]">
+    <div className="min-h-screen bg-[var(--background)] pb-28 md:pb-12 font-sans text-[var(--foreground)]">
       <Header />
 
       <main className="mx-auto max-w-4xl px-4 py-8 md:px-8">

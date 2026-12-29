@@ -69,21 +69,21 @@ export default function Header() {
         </Link>
 
         <div className="flex items-center space-x-2 md:space-x-4">
-          {/* <Link
+          <Link
             href="/"
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-sm font-medium transition-colors ${
+            className={`hidden md:flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-sm font-medium transition-colors ${
               isActive('/')
                 ? 'bg-orange-50 text-[var(--primary)] dark:bg-orange-950/20 font-semibold'
                 : 'text-neutral-600 hover:text-neutral-800 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:text-white dark:hover:bg-neutral-800'
             }`}
           >
             <HomeIcon className="h-4 w-4" />
-            <span className="hidden sm:inline">Dashboard</span>
-          </Link> */}
+            <span>Dashboard</span>
+          </Link>
 
           <Link
             href="/babies"
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-sm font-medium transition-colors ${
+            className={`hidden md:flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-sm font-medium transition-colors ${
               isActive('/babies')
                 ? 'bg-orange-50 text-[var(--primary)] dark:bg-orange-950/20 font-semibold'
                 : 'text-neutral-600 hover:text-neutral-800 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:text-white dark:hover:bg-neutral-800'
@@ -95,7 +95,7 @@ export default function Header() {
 
           <Link
             href="/babies/new"
-            className="hidden sm:flex items-center space-x-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[var(--primary)] text-white hover:bg-[var(--primary-hover)] transition-colors shadow-sm"
+            className="hidden md:flex items-center space-x-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[var(--primary)] text-white hover:bg-[var(--primary-hover)] transition-colors shadow-sm"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Add Baby</span>

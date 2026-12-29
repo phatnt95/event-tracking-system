@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { QueryProvider } from '@/providers/query-client-provider';
+import MobileBottomNav from '@/components/MobileBottomNav';
 
 export const metadata: Metadata = {
   title: 'Baby Tracker | Log & Track Baby Activities',
@@ -21,7 +22,10 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="antialiased selection:bg-neutral-200">
-        <QueryProvider>{children}</QueryProvider>
+        <QueryProvider>
+          {children}
+          <MobileBottomNav />
+        </QueryProvider>
       </body>
     </html>
   );
