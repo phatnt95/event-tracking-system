@@ -21,7 +21,6 @@ import {
   Baby,
   ArrowLeft,
   Clock,
-  Plus,
   Loader2,
   Pencil,
   Trash2,
@@ -370,7 +369,7 @@ function BabyEventsContent() {
   const formatLabel = (value: string) => value.replaceAll('_', ' ').toLowerCase();
 
   return (
-    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] font-sans pb-16">
+    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] font-sans pb-28 md:pb-12">
       <Header />
 
       <main className="max-w-4xl mx-auto px-4 py-8 md:px-8">
@@ -438,9 +437,9 @@ function BabyEventsContent() {
         )}
 
         {/* Quick Log Bar & Filters */}
-        <div className="bg-[var(--card-bg)] border border-[var(--border)] rounded-3xl p-6 shadow-sm mb-8 space-y-4">
+        <div className="bg-[var(--card-bg)] border border-[var(--border)] rounded-3xl p-6 shadow-sm mb-8 space-y-0 md:space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h3 className="text-xs font-semibold text-neutral-500 uppercase tracking-wider">
+            <h3 className="hidden md:block text-xs font-semibold text-neutral-500 uppercase tracking-wider">
               Quick Log Activity
             </h3>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:space-x-2">
@@ -469,7 +468,9 @@ function BabyEventsContent() {
             </div>
           </div>
 
-          <QuickLogActions onSelect={handleOpenModal} />
+          <div className="hidden md:block">
+            <QuickLogActions onSelect={handleOpenModal} />
+          </div>
         </div>
 
         {/* Timeline Events List */}
@@ -903,7 +904,7 @@ export default function BabyEventsPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] font-sans pb-16">
+        <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] font-sans pb-28 md:pb-12">
           <Header />
           <main className="max-w-4xl mx-auto px-4 py-8 md:px-8">
             <div className="flex flex-col items-center justify-center py-16">

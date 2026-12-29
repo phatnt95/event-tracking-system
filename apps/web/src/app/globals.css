@@ -26,6 +26,11 @@
   }
 }
 
+html,
+body {
+  -webkit-tap-highlight-color: transparent;
+}
+
 body {
   font-family: 'Outfit', sans-serif;
   background-color: var(--background);

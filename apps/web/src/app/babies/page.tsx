@@ -62,7 +62,7 @@ export default function BabiesListPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] font-sans">
+    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] pb-28 md:pb-12 font-sans">
       <Header />
 
       <main className="max-w-5xl mx-auto px-4 py-10 md:px-8">
