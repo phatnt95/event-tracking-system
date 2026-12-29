@@ -5,6 +5,7 @@ import { Baby, LogOut, User, LayoutDashboard, Home as HomeIcon, Plus } from 'luc
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ApiError, apiFetch, clearAuthAndRedirect } from '../lib/api';
+import UiVersionSwitcher from './UiVersionSwitcher';
 
 export default function Header() {
   const pathname = usePathname();
@@ -100,6 +101,8 @@ export default function Header() {
             <Plus className="h-3.5 w-3.5" />
             <span>Add Baby</span>
           </Link>
+
+          <UiVersionSwitcher variant="v1" />
 
           {profile ? (
             <div className="flex items-center space-x-3 pl-3 border-l border-[var(--border)]">
