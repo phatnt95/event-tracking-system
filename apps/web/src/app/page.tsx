@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Activity,
   Baby,
@@ -95,6 +96,8 @@ function getEventBadgeColor(type: EventType): string {
 }
 
 export default function Home() {
+  const router = useRouter();
+  const [shouldRenderV1, setShouldRenderV1] = useState(false);
   const [babies, setBabies] = useState<BabyResponse[]>([]);
   const [selectedBabyId, setSelectedBabyId] = useState<string | null>(null);
   const [events, setEvents] = useState<TimelineEventResponse[]>([]);
@@ -199,8 +202,17 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
+    if (localStorage.getItem('uiVersion') !== 'v1') {
+      router.replace('/v2');
+      return;
+    }
+    setShouldRenderV1(true);
+  }, [router]);
+
+  useEffect(() => {
+    if (!shouldRenderV1) return;
     void loadBabies();
-  }, [loadBabies]);
+  }, [loadBabies, shouldRenderV1]);
 
   useEffect(() => {
     if (selectedBabyId) {
@@ -216,6 +228,10 @@ export default function Home() {
       setYesterdayDashboardError(null);
     }
   }, [loadDashboard, loadEvents, selectedBabyId]);
+
+  if (!shouldRenderV1) {
+    return null;
+  }
 
   return (
     <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] pb-28 md:pb-12 transition-colors duration-200 font-sans">
@@ -397,6 +413,10 @@ export default function Home() {
                       new Date(previous.occurredAt).toDateString() !==
                         new Date(event.occurredAt).toDateString();
 
+                    if (!shouldRenderV1) {
+                      return null;
+                    }
+
                     return (
                       <article key={event.id} className="relative">
                         {isNewDate && (
@@ -473,6 +493,10 @@ export default function Home() {
                                 event.sleep.endTime,
                               );
                               if (!duration) return null;
+                              if (!shouldRenderV1) {
+                                return null;
+                              }
+
                               return (
                                 <dl className="mt-3 grid grid-cols-1 gap-x-4 gap-y-1 border-t border-[var(--border)] pt-2 text-xs text-neutral-600 dark:text-neutral-300 sm:grid-cols-2">
                                   <div>

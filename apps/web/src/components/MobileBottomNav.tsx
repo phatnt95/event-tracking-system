@@ -21,6 +21,7 @@ export default function MobileBottomNav() {
   const [isQuickLogOpen, setIsQuickLogOpen] = useState(false);
 
   const isAuthPage = pathname === '/login' || pathname === '/register';
+  const isV2Route = pathname?.startsWith('/v2') ?? false;
 
   const routeBabyId = useMemo(() => {
     if (!pathname?.startsWith('/babies/') || pathname === '/babies/new') {
@@ -49,12 +50,12 @@ export default function MobileBottomNav() {
   }, []);
 
   useEffect(() => {
-    if (isAuthPage) {
+    if (isAuthPage || isV2Route) {
       return;
     }
     setStoredBabyId(localStorage.getItem(ACTIVE_BABY_STORAGE_KEY));
     void loadBabies();
-  }, [isAuthPage, loadBabies]);
+  }, [isAuthPage, isV2Route, loadBabies]);
 
   useEffect(() => {
     if (routeBabyId) {
@@ -112,7 +113,7 @@ export default function MobileBottomNav() {
     [activeBabyId, babies],
   );
 
-  if (isAuthPage) {
+  if (isAuthPage || isV2Route) {
     return null;
   }
 

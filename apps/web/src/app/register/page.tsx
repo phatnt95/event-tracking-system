@@ -24,7 +24,7 @@ export default function RegisterPage() {
       });
       localStorage.setItem('accessToken', res.tokens.accessToken);
       localStorage.setItem('refreshToken', res.tokens.refreshToken);
-      window.location.href = '/';
+      window.location.href = localStorage.getItem('uiVersion') === 'v1' ? '/' : '/v2';
     } catch (err: any) {
       setError(err.message || 'Registration failed');
     } finally {
